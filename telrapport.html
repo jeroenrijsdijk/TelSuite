@@ -643,9 +643,9 @@
         </div>
         <div class="toggle-row" style="margin-top:6px">
           <button class="dot-btn" id="export-lijst-btn" style="color:#fff;flex:1"
-            title="Parkeertellingen in de getekende polygoon (anders het kaartbeeld) als lijst voor Excel: per straatblok (tussen twee dwarsstraten) en per terrein de vrije en bezette plekken, per meting naast elkaar"
+            title="Parkeertellingen in de getekende polygoon (anders het kaartbeeld) als Excel-bestand: per straatblok (tussen twee dwarsstraten) en per terrein de vrije en bezette plekken, per meting naast elkaar, en een kaart met de nummers van de regels"
             onclick="lijstNaarExcel()">
-            <span class="dot" style="background:#7fb069;border:1px solid #888"></span>lijst naar Excel (CSV)</button>
+            <span class="dot" style="background:#7fb069;border:1px solid #888"></span>lijst naar Excel</button>
         </div>
         <div class="toggle-row" style="margin-top:6px">
           <button class="dot-btn" id="capnetwerk-toggle" style="color:#fff;flex:1"
@@ -7123,7 +7123,9 @@ const reconFilterCb=document.getElementById('recon-filter-cb');
    - terreinen(vlakken, …): parkeervlakken uit OSM; vlakken aan hetzelfde wegvak
      (straat of toegangsweg, binnen 25 m) zijn één groep.
    - plaats(tik, …): blok, terrein of niet ingedeeld (de regels van 20 nov).
-   - tabel(invoer) en csv(tabel): de lijst, en het bestand voor Excel (BOM, ;).
+   - tabel(invoer): de lijst. v3.69: met een nummer per regel (kolom nr) en per
+     regel de plek voor de kaart (T.plekken); het bestand is een .xlsx (XLSX_LIJST
+     en lijstKaart hieronder), de CSV is vervallen (Jay: "csv vervalt").
      v3.68: met invoer.gebied(lat, lon) alleen de blokken met hun midden in het
      gebied (Jay: "je hoeft ook alleen maar de wegvakken binnen het polygon in de
      csv te rapporteren"), heel, met al hun tikken; een terrein als het midden van
@@ -7282,7 +7284,7 @@ var LIJST = (function () {
         vorige.sids.push(x.sid); vorige.eind = Math.max(vorige.eind, sec(x.eind));
       } else {
         uit.push({ sids: [x.sid], datum: x.datum, eind: sec(x.eind),
-                   kop: x.datum.slice(8, 10) + '-' + x.datum.slice(5, 7) + ' ' + String(x.start).slice(0, 5) });
+                   kop: x.datum.slice(8, 10) + '-' + x.datum.slice(5, 7) + '-' + x.datum.slice(0, 4) + ' ' + String(x.start).slice(0, 5) });   // v3.69: met jaar
       }
     });
     return uit.map(function (x) { return { sids: x.sids, kop: x.kop }; });
@@ -7385,7 +7387,7 @@ var LIJST = (function () {
 
   function tabel(inv) {
     var B = blokken(inv.wegen, inv.namen), V = terreinen(inv.vlakken, inv.wegen, inv.namen, B);
-    var kop = ['straat', 'tussen', 'en', 'lengte_m'];
+    var kop = ['nr', 'straat', 'tussen', 'en', 'lengte_m'];
     var tel = [], gel = [], gb = inv.gebied;
     inv.metingen.forEach(function (mt) {
       var t = {}, g = {}, alle = [];
@@ -7415,7 +7417,8 @@ var LIJST = (function () {
     });
     tel = houd.map(function (i) { return tel[i]; }); gel = houd.map(function (i) { return gel[i]; });
     houd.forEach(function (i) { kop.push(inv.metingen[i].kop + ' vrij', inv.metingen[i].kop + ' bezet'); });
-    var rijen = [];
+    var rijen = [], plekken = [];   // v3.69: per regel de plek voor de kaart (of null)
+    function rij(r, plek) { rijen.push([rijen.length + 1].concat(r)); plekken.push(plek); }
     B.blokken.slice().sort(function (a, b) {
       return (a.straat + '\u0000' + a.tussen + '\u0000' + a.en) < (b.straat + '\u0000' + b.tussen + '\u0000' + b.en) ? -1 : 1;
     }).forEach(function (b) {
@@ -7424,7 +7427,8 @@ var LIJST = (function () {
       if (!tel.some(function (t) { return t[k]; }) && !gel.some(function (g) { return g[k]; })) return;
       var cel = [];
       tel.forEach(function (t, i) { cel = cel.concat(t[k] ? t[k] : gel[i][k] ? [GELOPEN, ''] : [NIET, NIET]); });
-      rijen.push([b.straat, b.tussen, b.en, b.lengte].concat(cel));
+      var lijnen = B.lijn(b);
+      rij([b.straat, b.tussen, b.en, b.lengte].concat(cel), { soort: 'blok', lijnen: lijnen, midden: midden(lijnen) });
     });
     V.groepen.forEach(function (g) {
       var k = 'T:' + g.sleutel;
@@ -7432,27 +7436,130 @@ var LIJST = (function () {
       if (!tel.some(function (t) { return t[k]; })) return;
       var cel = [];
       tel.forEach(function (t) { cel = cel.concat(t[k] || [NIET, NIET]); });
-      rijen.push([g.naam, g.blok ? g.blok.tussen : '', g.blok ? g.blok.en : '', ''].concat(cel));
+      var la = 0, lo = 0, n = 0;
+      g.vlakken.forEach(function (vl) { vl.ring.slice(1).forEach(function (q) { lo += q[0]; la += q[1]; n++; }); });
+      rij([g.naam, g.blok ? g.blok.tussen : '', g.blok ? g.blok.en : '', ''].concat(cel),
+          { soort: 'terrein', ringen: g.vlakken.map(function (vl) { return vl.ring; }), midden: [la / n, lo / n] });
     });
     var rest = {};
     tel.forEach(function (t) { Object.keys(t).forEach(function (k) { if (k.charAt(0) === 'Z') rest[k] = 1; }); });
     Object.keys(rest).sort().forEach(function (k) {
       var cel = [];
       tel.forEach(function (t) { cel = cel.concat(t[k] || [NIET, NIET]); });
-      rijen.push(['(niet ingedeeld: ' + k.slice(2) + ')', '', '', ''].concat(cel));
+      rij(['(niet ingedeeld: ' + k.slice(2) + ')', '', '', ''].concat(cel), null);
     });
-    return { kop: kop, rijen: rijen };
-  }
-
-  function csv(T) {
-    function veld(x) { x = String(x === undefined || x === null ? '' : x); return /[;"\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }
-    return '﻿' + [T.kop].concat(T.rijen).map(function (r) { return r.map(veld).join(';'); }).join('\r\n') + '\r\n';
+    return { kop: kop, rijen: rijen, plekken: plekken };
   }
 
   return { blokken: blokken, metingen: metingen, ontdubbel: ontdubbel, terreinen: terreinen,
-           plaats: plaats, tabel: tabel, csv: csv, GELOPEN: GELOPEN, NIET: NIET };
+           plaats: plaats, tabel: tabel, GELOPEN: GELOPEN, NIET: NIET };
 })();
 /* ── einde lijst naar Excel ── */
+
+/* ── Excel-bestand (v3.69) ─────────────────────────────────────────────────────
+   Jay: "Kun je een excel schrijven met dat plaatje erin?"; "csv vervalt". Een
+   .xlsx is een ZIP met XML. JSZip staat al in telrapport (voor het lezen van
+   ZIP's), dus geen nieuwe bibliotheek. Zonder DOM: functest_lijst.js knipt dit
+   blok uit en draait het met jszip.
+   maak(JSZip, lijst, kaart) → een JSZip-object (de aanroeper doet generateAsync):
+   - lijst  { naam, kop, rijen }: een tabblad met vette, vaste koprij, een filter
+     erop, getallen als getal en tekst als tekst, en passende kolombreedtes;
+   - kaart  { naam, tekst, png (Uint8Array), w, h } of null: een tabblad met één
+     regel tekst en daaronder het plaatje, op w × h beeldpunten.                */
+var XLSX_LIJST = (function () {
+  var NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
+      NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+      NS_PR = 'http://schemas.openxmlformats.org/package/2006/relationships',
+      T_DOC = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/',
+      KOP = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  function x(s) {   // tekst in XML; tekens die XML niet toestaat vallen weg
+    return String(s).replace(/[^\u0009\u000a\u000d -퟿-�\ud800-􏰀-\udfff]/g, '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function kol(i) { var s = ''; i++; while (i > 0) { var r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = (i - 1 - r) / 26; } return s; }
+  function cel(ref, w, stijl) {
+    var s = stijl ? ' s="' + stijl + '"' : '';
+    if (typeof w === 'number' && isFinite(w)) return '<c r="' + ref + '"' + s + '><v>' + w + '</v></c>';
+    if (w === null || w === undefined || w === '') return '';
+    return '<c r="' + ref + '"' + s + ' t="inlineStr"><is><t xml:space="preserve">' + x(w) + '</t></is></c>';
+  }
+  function blad(rijen, extra) {   // rijen: [[waarde, …], …]; de eerste is de kop
+    var n = 0, breed = [];
+    rijen.forEach(function (r) {
+      n = Math.max(n, r.length);
+      r.forEach(function (w, j) { breed[j] = Math.max(breed[j] || 0, String(w === null || w === undefined ? '' : w).length); });
+    });
+    var data = rijen.map(function (r, i) {
+      return '<row r="' + (i + 1) + '">' + r.map(function (w, j) { return cel(kol(j) + (i + 1), w, i === 0 && extra.kop ? 1 : 0); }).join('') + '</row>';
+    }).join('');
+    var cols = extra.breedtes === false || !n ? '' : '<cols>' + breed.map(function (b, j) {
+      return '<col min="' + (j + 1) + '" max="' + (j + 1) + '" width="' + Math.max(6, Math.min(48, b + 2)) + '" customWidth="1"/>';
+    }).join('') + '</cols>';
+    var vast = extra.kop ? '<sheetViews><sheetView workbookViewId="0"' + (extra.eerste ? ' tabSelected="1"' : '') +
+      '><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+      : '<sheetViews><sheetView workbookViewId="0"' + (extra.eerste ? ' tabSelected="1"' : '') + '/></sheetViews>';
+    return KOP + '<worksheet xmlns="' + NS + '" xmlns:r="' + NS_R + '">' + vast + cols +
+      '<sheetData>' + data + '</sheetData>' +
+      (extra.filter && n ? '<autoFilter ref="A1:' + kol(n - 1) + rijen.length + '"/>' : '') +
+      (extra.tekening ? '<drawing r:id="rId1"/>' : '') + '</worksheet>';
+  }
+  function rels(lijst) {
+    return KOP + '<Relationships xmlns="' + NS_PR + '">' + lijst.map(function (r, i) {
+      return '<Relationship Id="rId' + (i + 1) + '" Type="' + T_DOC + r[0] + '" Target="' + r[1] + '"/>';
+    }).join('') + '</Relationships>';
+  }
+  function tekening(w, h) {
+    var cx = Math.round(w * 9525), cy = Math.round(h * 9525);   // EMU per beeldpunt
+    return KOP + '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" ' +
+      'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="' + NS_R + '">' +
+      '<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>' +
+      '<xdr:ext cx="' + cx + '" cy="' + cy + '"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="kaart"/>' +
+      '<xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>' +
+      '<xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>' +
+      '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm>' +
+      '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>';
+  }
+  function maak(JSZip, lijst, kaart) {
+    var z = new JSZip(), naamL = x(lijst.naam || 'lijst'), naamK = kaart ? x(kaart.naam || 'kaart') : '';
+    var rijen = [lijst.kop].concat(lijst.rijen), laatste = kol(lijst.kop.length - 1) + rijen.length;
+    z.file('[Content_Types].xml', KOP + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      (kaart ? '<Default Extension="png" ContentType="image/png"/>' : '') +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      (kaart ? '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+               '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : '') +
+      '</Types>');
+    z.file('_rels/.rels', rels([['officeDocument', 'xl/workbook.xml']]));
+    z.file('xl/workbook.xml', KOP + '<workbook xmlns="' + NS + '" xmlns:r="' + NS_R + '"><sheets>' +
+      '<sheet name="' + naamL + '" sheetId="1" r:id="rId1"/>' + (kaart ? '<sheet name="' + naamK + '" sheetId="2" r:id="rId2"/>' : '') +
+      '</sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'' + naamL + '\'!$A$1:$' +
+      laatste.replace(/(\d+)$/, '$$$1') + '</definedName></definedNames></workbook>');
+    z.file('xl/_rels/workbook.xml.rels', rels([['worksheet', 'worksheets/sheet1.xml']]
+      .concat(kaart ? [['worksheet', 'worksheets/sheet2.xml']] : []).concat([['styles', 'styles.xml']])));
+    z.file('xl/styles.xml', KOP + '<styleSheet xmlns="' + NS + '">' +
+      '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+      '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+      '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
+    z.file('xl/worksheets/sheet1.xml', blad(rijen, { kop: true, filter: true, eerste: true }));
+    if (kaart) {
+      z.file('xl/worksheets/sheet2.xml', blad([[kaart.tekst || '']], { breedtes: false, tekening: true }));
+      z.file('xl/worksheets/_rels/sheet2.xml.rels', rels([['drawing', '../drawings/drawing1.xml']]));
+      z.file('xl/drawings/drawing1.xml', tekening(kaart.w, kaart.h));
+      z.file('xl/drawings/_rels/drawing1.xml.rels', rels([['image', '../media/image1.png']]));
+      z.file('xl/media/image1.png', kaart.png);
+    }
+    return z;
+  }
+  return { maak: maak, kol: kol };
+})();
+/* ── einde Excel-bestand ── */
 
 // De knop: de parkeertellingen die aan staan, met hun tikken in het kaartbeeld.
 function lijstIsParkeren(sid) {
@@ -7490,7 +7597,7 @@ function lijstRuimer(b, meter) {
 function lijstGebied() {
   if (polyShape && map.hasLayer(polyShape)) {
     var ring = polyShape.getLatLngs()[0].map(function (q) { return [q.lat, q.lng]; });
-    return { soort: 'polygoon', bounds: polyShape.getBounds(), in: function (la, lo) { return pointInPolygon(la, lo, ring); } };
+    return { soort: 'polygoon', bounds: polyShape.getBounds(), ring: ring, in: function (la, lo) { return pointInPolygon(la, lo, ring); } };
   }
   var b = map.getBounds();
   return { soort: 'kaartbeeld', bounds: b, in: function (la, lo) { return b.contains([la, lo]); } };
@@ -7564,6 +7671,131 @@ function lijstBezig(knop) {
 }
 // Even de browser laten tekenen, zodat een nieuwe tekst ook echt te zien is
 function lijstAdem() { return new Promise(function (r) { requestAnimationFrame(function () { setTimeout(r, 0); }); }); }
+// v3.69: het plaatje voor het tabblad kaart (Jay: "zou je alle regels in de csv
+// kunnen nummeren vanaf 1 en de nummertjes van het wegvak op de juiste plek op
+// een kaart zetten?"; "ondergrond grijs. alle wegvakken 1 kleur maar wel
+// herkenbaar als los wegvak, dus met een stip ertussen"). Een canvas in
+// Web Mercator op één zoomniveau: de tegels van PDOK BRT-A grijs, het gebied
+// gestippeld, de blokken in één kleur met een stip op elk blokeinde, de terreinen
+// als vlak, en per regel het nummer op zijn midden. Komen de tegels niet, dan
+// een witte ondergrond (zonderOndergrond).
+var LIJST_KAART = { tegel: 'https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/{z}/{x}/{y}.png',
+                    maxZoom: 19, maxB: 1600, maxH: 1200, minB: 900, minH: 650, marge: 40, kleur: '#1d4ed8',
+                    bron: 'Ondergrond: PDOK BRT-A grijs, © Kadaster · wegen: © OpenStreetMap-bijdragers' };
+function lijstTegel(url) {
+  return new Promise(function (res) {
+    var img = new Image(), klaar = false, t = setTimeout(function () { if (!klaar) { klaar = true; res(null); } }, 15000);
+    img.crossOrigin = 'anonymous';
+    img.onload = function () { if (!klaar) { klaar = true; clearTimeout(t); res(img); } };
+    img.onerror = function () { if (!klaar) { klaar = true; clearTimeout(t); res(null); } };
+    img.src = url;
+  });
+}
+async function lijstKaart(T, gebied, ring) {
+  var K = LIJST_KAART;
+  function wx(lo, z) { return (lo + 180) / 360 * 256 * Math.pow(2, z); }
+  function wy(la, z) { var s = Math.sin(la * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * Math.pow(2, z); }
+  // de omvang: alles wat getekend wordt, en de polygoon
+  var pt = [];
+  T.plekken.forEach(function (p) {
+    if (!p) return;
+    if (p.soort === 'blok') p.lijnen.forEach(function (g) { g.forEach(function (q) { pt.push(q); }); });
+    else p.ringen.forEach(function (r) { r.forEach(function (q) { pt.push([q[1], q[0]]); }); });
+  });
+  (ring || []).forEach(function (q) { pt.push(q); });
+  if (!pt.length) return null;
+  var s = Math.min.apply(null, pt.map(function (q) { return q[0]; })), n = Math.max.apply(null, pt.map(function (q) { return q[0]; }));
+  var w = Math.min.apply(null, pt.map(function (q) { return q[1]; })), o = Math.max.apply(null, pt.map(function (q) { return q[1]; }));
+  var z = K.maxZoom;
+  while (z > 1 && (wx(o, z) - wx(w, z) + 2 * K.marge > K.maxB || wy(s, z) - wy(n, z) + 2 * K.marge > K.maxH)) z--;
+  var B = Math.max(K.minB, Math.ceil(wx(o, z) - wx(w, z) + 2 * K.marge)), H = Math.max(K.minH, Math.ceil(wy(s, z) - wy(n, z) + 2 * K.marge));
+  var x0 = (wx(w, z) + wx(o, z)) / 2 - B / 2, y0 = (wy(n, z) + wy(s, z)) / 2 - H / 2;
+  function px(q) { return [wx(q[1], z) - x0, wy(q[0], z) - y0]; }   // q [lat, lon]
+  var cv = document.createElement('canvas'); cv.width = B; cv.height = H;
+  var c = cv.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, B, H);
+  // de tegels
+  var tegels = [], tx0 = Math.floor(x0 / 256), tx1 = Math.floor((x0 + B) / 256), ty0 = Math.floor(y0 / 256), ty1 = Math.floor((y0 + H) / 256);
+  for (var tx = tx0; tx <= tx1; tx++) for (var ty = ty0; ty <= ty1; ty++) tegels.push([tx, ty]);
+  var beelden = await Promise.all(tegels.map(function (t) { return lijstTegel(K.tegel.replace('{z}', z).replace('{x}', t[0]).replace('{y}', t[1])); }));
+  var mis = beelden.filter(function (b) { return !b; }).length;
+  if (mis < beelden.length) beelden.forEach(function (b, i) { if (b) c.drawImage(b, tegels[i][0] * 256 - x0, tegels[i][1] * 256 - y0); });
+  c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(0, 0, B, H);   // de ondergrond iets terug
+  // het gebied (de polygoon)
+  if (ring && ring.length > 2) {
+    c.save(); c.setLineDash([8, 6]); c.strokeStyle = '#444'; c.lineWidth = 2; c.beginPath();
+    ring.forEach(function (q, i) { var p = px(q); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); });
+    c.closePath(); c.stroke(); c.restore();
+  }
+  // terreinen, dan blokken, dan de stippen op de blokeinden
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  T.plekken.forEach(function (p) {
+    if (!p || p.soort !== 'terrein') return;
+    c.beginPath();
+    p.ringen.forEach(function (r) { r.forEach(function (q, i) { var a = px([q[1], q[0]]); if (i) c.lineTo(a[0], a[1]); else c.moveTo(a[0], a[1]); }); c.closePath(); });
+    c.fillStyle = 'rgba(29,78,216,0.22)'; c.fill(); c.strokeStyle = K.kleur; c.lineWidth = 1.5; c.stroke();
+  });
+  var einden = {};
+  T.plekken.forEach(function (p) {
+    if (!p || p.soort !== 'blok') return;
+    var tel = {};
+    p.lijnen.forEach(function (g) {
+      [g[0], g[g.length - 1]].forEach(function (q) { var k = q[0].toFixed(6) + ',' + q[1].toFixed(6); tel[k] = (tel[k] || 0) + 1; });
+      var ls = g.map(px);
+      [['#fff', 7], [K.kleur, 4]].forEach(function (st) {
+        c.beginPath(); ls.forEach(function (a, i) { if (i) c.lineTo(a[0], a[1]); else c.moveTo(a[0], a[1]); });
+        c.strokeStyle = st[0]; c.lineWidth = st[1]; c.stroke();
+      });
+    });
+    // een einde dat maar één keer voorkomt is een blokeinde; een naad tussen twee wegen niet
+    p.lijnen.forEach(function (g) { [g[0], g[g.length - 1]].forEach(function (q) { var k = q[0].toFixed(6) + ',' + q[1].toFixed(6); if (tel[k] === 1) einden[k] = q; }); });
+  });
+  Object.keys(einden).forEach(function (k) {
+    var a = px(einden[k]);
+    c.beginPath(); c.arc(a[0], a[1], 4.5, 0, 2 * Math.PI); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#111'; c.stroke();
+  });
+  // de nummers, op het midden; botst een nummer met een eerder, dan elders op het blok
+  try { await document.fonts.load('600 13px Oswald'); } catch (e) {}
+  c.font = '600 13px Oswald, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  function langs(lijnen, f) {   // het punt op fractie f van de lijnen, in beeldpunten
+    var ls = lijnen.map(function (g) { return g.map(px); }), L = 0;
+    ls.forEach(function (g) { for (var i = 1; i < g.length; i++) L += Math.hypot(g[i][0] - g[i - 1][0], g[i][1] - g[i - 1][1]); });
+    var rest = L * f;
+    for (var j = 0; j < ls.length; j++) for (var i = 1; i < ls[j].length; i++) {
+      var a = ls[j][i - 1], b = ls[j][i], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (rest <= d) { var t = d ? rest / d : 0; return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]; }
+      rest -= d;
+    }
+    var l = ls[ls.length - 1]; return l[l.length - 1];
+  }
+  var gezet = [], nrs = [];
+  T.plekken.forEach(function (p, i) {
+    if (!p) return;
+    var nr = String(T.rijen[i][0]), r = 8 + 3.5 * nr.length;
+    var kandidaten = p.soort === 'blok' ? [0.5, 0.35, 0.65, 0.2, 0.8].map(function (f) { return langs(p.lijnen, f); }) : [px(p.midden)];
+    var plek = kandidaten.find(function (a) { return gezet.every(function (g) { return Math.hypot(g[0] - a[0], g[1] - a[1]) > g[2] + r + 1; }); }) || kandidaten[0];
+    gezet.push([plek[0], plek[1], r]); nrs.push([plek, r, nr]);
+  });
+  nrs.forEach(function (x) {
+    c.beginPath(); c.arc(x[0][0], x[0][1], x[1], 0, 2 * Math.PI);
+    c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = K.kleur; c.stroke();
+    c.fillStyle = '#111'; c.fillText(x[2], x[0][0], x[0][1] + 0.5);
+  });
+  // schaalstok en bron
+  var mpp = 156543.03392 * Math.cos((s + n) / 2 * Math.PI / 180) / Math.pow(2, z);
+  var meter = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(function (m) { return m / mpp >= 80; }) || 5000, sl = meter / mpp;
+  c.fillStyle = 'rgba(255,255,255,0.85)'; c.fillRect(8, H - 30, sl + 24, 22);
+  c.strokeStyle = '#111'; c.lineWidth = 2; c.beginPath(); c.moveTo(14, H - 14); c.lineTo(14, H - 18); c.moveTo(14, H - 16); c.lineTo(14 + sl, H - 16);
+  c.moveTo(14 + sl, H - 14); c.lineTo(14 + sl, H - 18); c.stroke();
+  c.font = '11px Arial, sans-serif'; c.fillStyle = '#111'; c.textAlign = 'center';
+  c.fillText(meter >= 1000 ? meter / 1000 + ' km' : meter + ' m', 14 + sl / 2, H - 23);
+  c.textAlign = 'right';
+  var bw = c.measureText(K.bron).width + 12;
+  c.fillStyle = 'rgba(255,255,255,0.85)'; c.fillRect(B - bw, H - 18, bw, 18);
+  c.fillStyle = '#333'; c.fillText(K.bron, B - 6, H - 9);
+  var blob = await new Promise(function (r) { cv.toBlob(r, 'image/png'); });
+  return { png: new Uint8Array(await blob.arrayBuffer()), w: B, h: H, zonderOndergrond: mis === beelden.length, deels: mis > 0 && mis < beelden.length };
+}
 async function lijstNaarExcel() {
   var knop = document.getElementById('export-lijst-btn');
   if (knop && knop.disabled) return;
@@ -7594,14 +7826,26 @@ async function lijstNaarExcel() {
     var T = LIJST.tabel({ metingen: LIJST.metingen(inv.tellingen), tikken: inv.tikken, gelopen: inv.gelopen,
                           wegen: inv.wegen, namen: inv.namen, vlakken: vlakken, gebied: gebied.in });
     if (!T.rijen.length) { alert('Geen straatblok of terrein met tikken in ' + (gebied.soort === 'polygoon' ? 'de polygoon.' : 'het kaartbeeld.')); return; }
+    bezig.zet('kaart tekenen');
+    await lijstAdem();
+    var kaart = await lijstKaart(T, gebied, gebied.ring);
+    bezig.zet('Excel-bestand maken');
+    await lijstAdem();
+    var xl = XLSX_LIJST.maak(JSZip, { naam: 'lijst', kop: T.kop, rijen: T.rijen }, kaart && {
+      naam: 'kaart', png: kaart.png, w: kaart.w, h: kaart.h,
+      tekst: 'De nummers op de kaart zijn de nummers in kolom nr van het tabblad lijst. ' + LIJST_KAART.bron + '.' });
     var nu = new Date(), p = function (x) { return (x < 10 ? '0' : '') + x; };
-    var naam = 'telrapport_lijst_' + nu.getFullYear() + p(nu.getMonth() + 1) + p(nu.getDate()) + '_' + p(nu.getHours()) + p(nu.getMinutes()) + '.csv';
-    var url = URL.createObjectURL(new Blob([LIJST.csv(T)], { type: 'text/csv;charset=utf-8' }));
+    var naam = 'telrapport_lijst_' + nu.getFullYear() + p(nu.getMonth() + 1) + p(nu.getDate()) + '_' + p(nu.getHours()) + p(nu.getMinutes()) + '.xlsx';
+    var url = URL.createObjectURL(await xl.generateAsync({ type: 'blob', compression: 'DEFLATE',
+                                                           mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
     var a = document.createElement('a');
     a.href = url; a.download = naam;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    window._lijstLaatste = { naam: naam, tabel: T, osm: !!osm };   // voor de test
+    window._lijstLaatste = { naam: naam, tabel: T, osm: !!osm, kaart: kaart && { w: kaart.w, h: kaart.h, zonder: kaart.zonderOndergrond } };   // voor de test
+    if (kaart && (kaart.zonderOndergrond || kaart.deels))
+      alert('Lijst bewaard, maar de ondergrond van de kaart (PDOK) kwam ' + (kaart.deels ? 'maar voor een deel' : 'niet') + ' binnen. '
+            + 'De wegvakken en nummers staan er wel op. Probeer het later nog eens voor een kaart met ondergrond.');
     if (!osm) alert('Lijst bewaard, maar OpenStreetMap gaf geen antwoord: een dwarsstraat zonder bekende naam staat als "?", '
                     + 'en parkeerterreinen staan niet apart (hun plekken tellen bij de straat waar ze aan gesnapt zijn, of onder "niet ingedeeld"). '
                     + 'Probeer het later nog eens.');
