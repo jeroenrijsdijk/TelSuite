@@ -639,6 +639,12 @@
             <span class="dot" style="background:#93b7be;border:1px solid #888"></span>bewaar kaart als GeoPackage (QGIS)</button>
         </div>
         <div class="toggle-row" style="margin-top:6px">
+          <button class="dot-btn" id="export-lijst-btn" style="color:#fff;flex:1"
+            title="Parkeertellingen in het kaartbeeld als lijst voor Excel: per straatblok (tussen twee dwarsstraten) en per terrein de vrije en bezette plekken, per meting naast elkaar"
+            onclick="lijstNaarExcel()">
+            <span class="dot" style="background:#7fb069;border:1px solid #888"></span>lijst naar Excel (CSV)</button>
+        </div>
+        <div class="toggle-row" style="margin-top:6px">
           <button class="dot-btn" id="capnetwerk-toggle" style="color:#fff;flex:1"
             onclick="toggleCapNetwerk(this)">
             <span class="dot" style="background:#1a1918;border:1px solid #888"></span>capaciteitscontouren
@@ -2106,6 +2112,7 @@ function loadPocketZip(sid, sm, telCSV, gpsCSV, netCSV, bezCSV, segCSV) {
       zijde: r.zijde || '',
       straat:r.straat||'', osm_way_id:r.osm_way_id,
       segment_index: +(r.segment_index || 0) || 0,
+      t: r.tijdstip || '', glat: parseFloat(r.lat), glon: parseFloat(r.lon),   // v3.67: voor de lijst (doorgangen, terreinen)
       snapped:'1' }; });
 
   rows.forEach(function(r) {
@@ -7096,6 +7103,426 @@ const dz=document.getElementById('dropzone'), fi=document.getElementById('file-i
 const di=document.getElementById('dir-input');
 const bboxFilterCb=document.getElementById('bbox-filter-cb');
 const reconFilterCb=document.getElementById('recon-filter-cb');
+
+/* ── Lijst naar Excel (v3.67) ─────────────────────────────────────────────────
+   Jay: "na selectie van een gebied, maak daarvan een lijst: straatnaam, wegvak
+   tussen straat1 en straat2, en daarvan de getelde vrije en bezette plaatsen, per
+   meting naast elkaar." "Die lijst moet naar excel." Ontwerp:
+   docs/superpowers/specs/2026-11-28-lijst-naar-excel-design.md.
+   Het rekenwerk, zonder DOM (de rekentest functest_lijst.js knipt dit blok uit):
+   - blokken(wegen, namen): een straat (OSM-naam) tussen twee kruisingen met een
+     autoweg met een andere naam. Een knoop is een kruising als twee wegen er
+     hetzelfde punt hebben (op 6 decimalen). Paden en inritten knippen niet;
+     stukken van dezelfde straat die zonder kruising aansluiten, horen bij één blok.
+   - metingen(tellingen): dezelfde dag, minder dan 30 min tussen eind en begin: één.
+   - ontdubbel(tikken): binnen een meting telt een plek één keer (doorgangen en
+     5 m, één op één; de eerste waarneming blijft).
+   - terreinen(vlakken, …): parkeervlakken uit OSM; vlakken aan hetzelfde wegvak
+     (straat of toegangsweg, binnen 25 m) zijn één groep.
+   - plaats(tik, …): blok, terrein of niet ingedeeld (de regels van 20 nov).
+   - tabel(invoer) en csv(tabel): de lijst, en het bestand voor Excel (BOM, ;).
+   Coördinaten zijn [lat, lon]; een vlak is een ring van [lon, lat] (GeoJSON). */
+var LIJST = (function () {
+  var AUTO = { primary: 1, secondary: 1, tertiary: 1, unclassified: 1, residential: 1, living_street: 1,
+               primary_link: 1, secondary_link: 1, tertiary_link: 1, trunk: 1, trunk_link: 1 };
+  var WEGVAK = Object.assign({ service: 1 }, AUTO);
+  var MAX_GAT_S = 30 * 60, DOOR_S = 60, DOOR_M = 25, DUBBEL_M = 5, BIJ_VLAK_M = 5, GRENS_M = 25;
+  var GELOPEN = 'bezocht, niet geteld', NIET = '—';
+
+  function m(a, b) {   // meters tussen [lat,lon]
+    var kx = 111320 * Math.cos(a[0] * Math.PI / 180);
+    return Math.hypot((b[1] - a[1]) * kx, (b[0] - a[0]) * 110574);
+  }
+  function cum(g) { var c = [0]; for (var i = 1; i < g.length; i++) c.push(c[i - 1] + m(g[i - 1], g[i])); return c; }
+  function sleutel(p) { return (+p[0]).toFixed(6) + ',' + (+p[1]).toFixed(6); }
+  // afstand van punt p tot lijnstuk a-b, en de fractie langs het stuk
+  function opStuk(p, a, b) {
+    var kx = 111320 * Math.cos(p[0] * Math.PI / 180), ky = 110574;
+    var ax = (a[1] - p[1]) * kx, ay = (a[0] - p[0]) * ky, bx = (b[1] - p[1]) * kx, by = (b[0] - p[0]) * ky;
+    var dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-9;
+    var t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2));
+    return { d: Math.hypot(ax + t * dx, ay + t * dy), t: t };
+  }
+  function proj(g, p) {   // { d, s }: afstand tot de lijn en de plek langs de lijn
+    var c = cum(g), best = null;
+    for (var i = 1; i < g.length; i++) {
+      var o = opStuk(p, g[i - 1], g[i]);
+      if (!best || o.d < best.d) best = { d: o.d, s: c[i - 1] + o.t * (c[i] - c[i - 1]) };
+    }
+    return best || { d: Infinity, s: 0 };
+  }
+  function binnen(p, ring) {   // p [lat,lon], ring [[lon,lat]]
+    var c = false;
+    for (var i = 1; i < ring.length; i++) {
+      var x1 = ring[i - 1][0], y1 = ring[i - 1][1], x2 = ring[i][0], y2 = ring[i][1];
+      if ((y1 > p[0]) !== (y2 > p[0]) && p[1] < x1 + (p[0] - y1) * (x2 - x1) / (y2 - y1)) c = !c;
+    }
+    return c;
+  }
+  function rand(p, ring) {   // meters tot de rand (0 binnen)
+    if (binnen(p, ring)) return 0;
+    var best = Infinity;
+    for (var i = 1; i < ring.length; i++) best = Math.min(best, opStuk(p, [ring[i - 1][1], ring[i - 1][0]], [ring[i][1], ring[i][0]]).d);
+    return best;
+  }
+  function lijnRing(g, ring) {   // kleinste afstand tussen een lijn en een vlak
+    var best = Infinity;
+    g.forEach(function (p) { best = Math.min(best, rand(p, ring)); });
+    ring.forEach(function (q) { best = Math.min(best, proj(g, [q[1], q[0]]).d); });
+    return best;
+  }
+  function volgorde(a, b) { return a === 'eind' ? 1 : b === 'eind' ? -1 : a < b ? -1 : a > b ? 1 : 0; }
+
+  function blokken(wegen, namen) {
+    var opKnoop = {};
+    Object.keys(wegen).forEach(function (w) {
+      wegen[w].g.forEach(function (p) { var k = sleutel(p); (opKnoop[k] = opKnoop[k] || []).push(w); });
+    });
+    function dwars(w, p) {   // de dwarsstraten bij knoop p van weg w
+      var eigen = namen[w], uit = {};
+      (opKnoop[sleutel(p)] || []).forEach(function (v) {
+        if (v === w || !AUTO[(wegen[v] || {}).hw]) return;
+        var n = namen[v];
+        if (n === eigen) return;
+        uit[n || '?'] = 1;
+      });
+      return Object.keys(uit);
+    }
+    var stukken = [];
+    Object.keys(wegen).forEach(function (w) {
+      if (!namen[w] || !AUTO[wegen[w].hw]) return;
+      var g = wegen[w].g, c = cum(g), knip = [0];
+      for (var i = 1; i < g.length - 1; i++) if (dwars(w, g[i]).length) knip.push(i);
+      knip.push(g.length - 1);
+      for (var j = 1; j < knip.length; j++)
+        stukken.push({ id: stukken.length, w: w, i0: knip[j - 1], i1: knip[j], s0: c[knip[j - 1]], s1: c[knip[j]], straat: namen[w] });
+    });
+    var par = stukken.map(function (s) { return s.id; });
+    function f(i) { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; }
+    var perEind = {};
+    stukken.forEach(function (s) {
+      [s.i0, s.i1].forEach(function (i) {
+        var k = s.straat + '|' + sleutel(wegen[s.w].g[i]);
+        (perEind[k] = perEind[k] || []).push({ id: s.id, p: wegen[s.w].g[i] });
+      });
+    });
+    Object.keys(perEind).forEach(function (k) {
+      var e = perEind[k];
+      if (e.length === 2 && !dwars(stukken[e[0].id].w, e[0].p).length && !dwars(stukken[e[1].id].w, e[1].p).length)
+        par[f(e[0].id)] = f(e[1].id);
+    });
+    var groep = {};
+    stukken.forEach(function (s) { (groep[f(s.id)] = groep[f(s.id)] || []).push(s); });
+    var uit = [];
+    Object.keys(groep).forEach(function (k) {
+      var ss = groep[k], eind = {}, punt = {};
+      ss.forEach(function (s) {
+        [s.i0, s.i1].forEach(function (i) {
+          var p = wegen[s.w].g[i], q = sleutel(p);
+          eind[q] = (eind[q] || 0) + 1;
+          punt[q] = (punt[q] || []).concat(dwars(s.w, p));
+        });
+      });
+      var ends = Object.keys(eind).filter(function (q) { return eind[q] === 1; });
+      if (ends.length < 2) ends = Object.keys(eind).slice(0, 2);
+      var labels = ends.slice(0, 2).map(function (q) {
+        var n = punt[q].filter(function (x, i, a) { return a.indexOf(x) === i; }).sort();
+        return n.length ? n.join(' / ') : 'eind';
+      }).sort(volgorde);
+      uit.push({ id: uit.length, straat: ss[0].straat, tussen: labels[0] || '', en: labels[1] || '',
+                 lengte: Math.round(ss.reduce(function (t, s) { return t + s.s1 - s.s0; }, 0)), stukken: ss });
+    });
+    var blokVanStuk = {};
+    uit.forEach(function (b) { b.stukken.forEach(function (s) { blokVanStuk[s.id] = b.id; }); });
+    return {
+      blokken: uit,
+      blokVan: function (w, s) {
+        for (var i = 0; i < stukken.length; i++) {
+          var st = stukken[i];
+          if (st.w === w && st.s0 - 1e-6 <= s && s <= st.s1 + 1e-6) return blokVanStuk[st.id];
+        }
+        return null;
+      },
+      lijn: function (b) {   // de lijnen van een blok
+        return b.stukken.map(function (s) { return wegen[s.w].g.slice(s.i0, s.i1 + 1); });
+      }
+    };
+  }
+
+  function sec(h) { var p = String(h || '0:0:0').split(':'); return (+p[0] || 0) * 3600 + (+p[1] || 0) * 60 + (+p[2] || 0); }
+  function metingen(tellingen) {
+    var t = tellingen.slice().sort(function (a, b) { return (a.datum + a.start) < (b.datum + b.start) ? -1 : 1; });
+    var uit = [];
+    t.forEach(function (x) {
+      var vorige = uit[uit.length - 1];
+      if (vorige && vorige.datum === x.datum && sec(x.start) - vorige.eind < MAX_GAT_S) {
+        vorige.sids.push(x.sid); vorige.eind = Math.max(vorige.eind, sec(x.eind));
+      } else {
+        uit.push({ sids: [x.sid], datum: x.datum, eind: sec(x.eind),
+                   kop: x.datum.slice(8, 10) + '-' + x.datum.slice(5, 7) + ' ' + String(x.start).slice(0, 5) });
+      }
+    });
+    return uit.map(function (x) { return { sids: x.sids, kop: x.kop }; });
+  }
+
+  function ontdubbel(tikken) {
+    var rij = tikken.map(function (r, i) { return { r: r, i: i }; }).sort(function (a, b) {
+      return a.r.t < b.r.t ? -1 : a.r.t > b.r.t ? 1 : a.i - b.i;
+    });
+    var door = 0;
+    rij.forEach(function (x, j) {
+      var v = rij[j - 1];
+      if (v && v.r.sid === x.r.sid && (Date.parse(x.r.t) - Date.parse(v.r.t)) / 1000 <= DOOR_S &&
+          m([v.r.lat, v.r.lon], [x.r.lat, x.r.lon]) <= DOOR_M) x.door = v.door;
+      else x.door = ++door;
+    });
+    var paren = [];
+    for (var a = 0; a < rij.length; a++) for (var b = a + 1; b < rij.length; b++) {
+      if (rij[a].door === rij[b].door) continue;
+      var d = m([rij[a].r.lat, rij[a].r.lon], [rij[b].r.lat, rij[b].r.lon]);
+      if (d <= DUBBEL_M) paren.push([d, a, b]);
+    }
+    paren.sort(function (p, q) { return p[0] - q[0]; });
+    var gebruikt = {}, weg = {};
+    paren.forEach(function (p) {
+      if (gebruikt[p[1]] || gebruikt[p[2]]) return;
+      gebruikt[p[1]] = gebruikt[p[2]] = 1;
+      weg[p[2]] = 1;          // rij is op tijd: de latere waarneming vervalt
+    });
+    return rij.filter(function (x, j) { return !weg[j]; }).map(function (x) { return x.r; });
+  }
+
+  function terreinen(vlakken, wegen, namen, B) {
+    var groepen = [], vanVlak = {}, perSleutel = {};
+    (vlakken || []).forEach(function (v) {
+      var r = v.ring, mid = [0, 0];
+      r.slice(0, -1).forEach(function (q) { mid[0] += q[1] / (r.length - 1); mid[1] += q[0] / (r.length - 1); });
+      var best = { d: Infinity, w: null };
+      Object.keys(wegen).forEach(function (w) {
+        if (!WEGVAK[wegen[w].hw]) return;
+        var g = wegen[w].g;
+        if (!g.some(function (p) { return m(p, mid) < 300; })) return;
+        var d = lijnRing(g, r);
+        if (d < best.d) best = { d: d, w: w };
+      });
+      var blok = null, sl;
+      if (best.d <= GRENS_M && namen[best.w] && AUTO[wegen[best.w].hw]) {
+        var bb = { d: Infinity, b: null };
+        B.blokken.forEach(function (b) {
+          if (!b.stukken.some(function (s) { return s.w === best.w; })) return;
+          var d = Math.min.apply(null, B.lijn(b).map(function (g) { return lijnRing(g, r); }));
+          if (d < bb.d) bb = { d: d, b: b };
+        });
+        blok = bb.b;
+        sl = 'blok:' + blok.id;
+      } else sl = best.d <= GRENS_M ? 'weg:' + best.w : 'vlak:' + v.id;
+      if (!perSleutel[sl]) {
+        // de dichtstbijzijnde straat met naam, voor de naam van de regel
+        var st = { d: Infinity, n: '' };
+        Object.keys(wegen).forEach(function (w) {
+          if (!namen[w] || !AUTO[wegen[w].hw]) return;
+          var d = proj(wegen[w].g, mid).d;
+          if (d < st.d) st = { d: d, n: namen[w] };
+        });
+        perSleutel[sl] = { sleutel: sl, vlakken: [], blok: blok, straat: blok ? blok.straat : st.n };
+        groepen.push(perSleutel[sl]);
+      }
+      perSleutel[sl].vlakken.push(v);
+      vanVlak[v.id] = sl;
+    });
+    groepen.forEach(function (g) {
+      var n = g.vlakken.length;
+      g.naam = (n === 1 && g.vlakken[0].naam ? g.vlakken[0].naam : 'Parkeerterrein') +
+               (n === 1 ? ' (OSM ' + g.vlakken[0].id + ')' : ' (' + n + ' vlakken)') + (g.straat ? ' bij ' + g.straat : '');
+    });
+    return { groepen: groepen, vanVlak: vanVlak, vlakken: vlakken || [] };
+  }
+
+  function plaats(t, wegen, namen, B, V) {
+    var pm = [t.lat, t.lon], pg = [t.glat, t.glon], w = String(t.wid || '');
+    var straat = namen[w] && wegen[w] && AUTO[wegen[w].hw];
+    for (var i = 0; i < V.vlakken.length; i++) {
+      var v = V.vlakken[i];
+      if (binnen(pm, v.ring) || (isFinite(t.glat) && binnen(pg, v.ring))) {
+        if (v.parking === 'street_side' && straat) break;   // een strook langs een straat met naam: bij de straat
+        return 'T:' + V.vanVlak[v.id];
+      }
+    }
+    if (!namen[w] && V.vlakken.length) {   // net buiten een vlak, op een weg zonder naam
+      var best = null;
+      V.vlakken.forEach(function (v) { var d = rand(pm, v.ring); if (!best || d < best.d) best = { d: d, v: v }; });
+      if (best.d <= BIJ_VLAK_M) return 'T:' + V.vanVlak[best.v.id];
+    }
+    if (straat) {
+      var b = B.blokVan(w, proj(wegen[w].g, pm).s);
+      if (b !== null) return 'B:' + b;
+    }
+    return 'Z:' + (namen[w] || 'zonder naam');
+  }
+
+  function tabel(inv) {
+    var B = blokken(inv.wegen, inv.namen), V = terreinen(inv.vlakken, inv.wegen, inv.namen, B);
+    var kop = ['straat', 'tussen', 'en', 'lengte_m'];
+    var tel = [], gel = [];
+    inv.metingen.forEach(function (mt) {
+      kop.push(mt.kop + ' vrij', mt.kop + ' bezet');
+      var t = {}, g = {}, alle = [];
+      mt.sids.forEach(function (s) { alle = alle.concat(inv.tikken[s] || []); });
+      ontdubbel(alle).forEach(function (r) {
+        var k = plaats(r, inv.wegen, inv.namen, B, V);
+        (t[k] = t[k] || [0, 0])[r.type === 'leeg' ? 0 : 1]++;
+      });
+      mt.sids.forEach(function (s) {
+        (inv.gelopen[s] || []).forEach(function (x) { var b = B.blokVan(String(x.wid), x.s); if (b !== null) g['B:' + b] = 1; });
+      });
+      tel.push(t); gel.push(g);
+    });
+    var rijen = [];
+    B.blokken.slice().sort(function (a, b) {
+      return (a.straat + '\u0000' + a.tussen + '\u0000' + a.en) < (b.straat + '\u0000' + b.tussen + '\u0000' + b.en) ? -1 : 1;
+    }).forEach(function (b) {
+      var k = 'B:' + b.id;
+      if (!tel.some(function (t) { return t[k]; }) && !gel.some(function (g) { return g[k]; })) return;
+      var cel = [];
+      tel.forEach(function (t, i) { cel = cel.concat(t[k] ? t[k] : gel[i][k] ? [GELOPEN, ''] : [NIET, NIET]); });
+      rijen.push([b.straat, b.tussen, b.en, b.lengte].concat(cel));
+    });
+    V.groepen.forEach(function (g) {
+      var k = 'T:' + g.sleutel;
+      if (!tel.some(function (t) { return t[k]; })) return;
+      var cel = [];
+      tel.forEach(function (t) { cel = cel.concat(t[k] || [NIET, NIET]); });
+      rijen.push([g.naam, g.blok ? g.blok.tussen : '', g.blok ? g.blok.en : '', ''].concat(cel));
+    });
+    var rest = {};
+    tel.forEach(function (t) { Object.keys(t).forEach(function (k) { if (k.charAt(0) === 'Z') rest[k] = 1; }); });
+    Object.keys(rest).sort().forEach(function (k) {
+      var cel = [];
+      tel.forEach(function (t) { cel = cel.concat(t[k] || [NIET, NIET]); });
+      rijen.push(['(niet ingedeeld: ' + k.slice(2) + ')', '', '', ''].concat(cel));
+    });
+    return { kop: kop, rijen: rijen };
+  }
+
+  function csv(T) {
+    function veld(x) { x = String(x === undefined || x === null ? '' : x); return /[;"\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }
+    return '﻿' + [T.kop].concat(T.rijen).map(function (r) { return r.map(veld).join(';'); }).join('\r\n') + '\r\n';
+  }
+
+  return { blokken: blokken, metingen: metingen, ontdubbel: ontdubbel, terreinen: terreinen,
+           plaats: plaats, tabel: tabel, csv: csv, GELOPEN: GELOPEN, NIET: NIET };
+})();
+/* ── einde lijst naar Excel ── */
+
+// De knop: de parkeertellingen die aan staan, met hun tikken in het kaartbeeld.
+function lijstIsParkeren(sid) {
+  var s = sessions[sid];
+  if (!s || !s.visible) return false;
+  if (s.appType === 'auto') return true;
+  if (s.appType !== 'pocket') return false;
+  if (((s.meta || {}).modus || '').trim() === 'parkeren') return true;
+  var t = telData[sid] || [];
+  return t.length > 0 && t.every(function (r) { return r.type === 'leeg' || r.type === 'bezet'; });
+}
+function lijstTijd(x) { x = String(x || '').trim(); return x.length > 8 ? x.slice(-8) : x; }
+function lijstLengte(g) { var L = 0; for (var i = 1; i < (g || []).length; i++) L += map.distance(g[i - 1], g[i]); return L; }
+// De plek langs de hele weg van het midden van stuk `seg`: de stukken ervoor opgeteld
+// als ze er allemaal zijn, anders gelijke stukken.
+function lijstMidden(wid, seg, heel, n) {
+  var voor = 0;
+  for (var j = 0; j < seg; j++) {
+    var wd = wayData[wkey(wid, j)];
+    if (!wd || !wd.geometry || wd.geometry.length < 2) return (seg + 0.5) * lijstLengte(heel) / n;
+    voor += lijstLengte(wd.geometry);
+  }
+  var eigen = wayData[wkey(wid, seg)];
+  return eigen && eigen.geometry && eigen.geometry.length > 1 ? voor + lijstLengte(eigen.geometry) / 2
+                                                              : (seg + 0.5) * lijstLengte(heel) / n;
+}
+function lijstInvoer(bounds) {
+  var tellingen = [], tikken = {}, gelopen = {}, namen = {}, hw = {}, wegen = {}, aantal = {};
+  Object.keys(wayData).forEach(function (k) {
+    var wd = wayData[k];
+    aantal[wd.wayId] = Math.max(aantal[wd.wayId] || 1, wd.segCount || 1, (wd.segIdx || 0) + 1);
+    if (wd.highway && !hw[wd.wayId]) hw[wd.wayId] = wd.highway;
+    if (wd.osmName && wd.osmName !== '\u2014' && !namen[wd.wayId]) namen[wd.wayId] = wd.osmName;
+  });
+  Object.keys(sessions).filter(lijstIsParkeren).forEach(function (sid) {
+    var sm = sessions[sid].meta || {};
+    var rij = (telData[sid] || []).map(function (r) {
+      var la = parseFloat(r.lat_marker), lo = parseFloat(r.lon_marker);
+      if (!isFinite(la)) { la = parseFloat(r.lat); lo = parseFloat(r.lon); }
+      if (r.straat && r.straat !== '\u2014' && !namen[r.osm_way_id]) namen[r.osm_way_id] = r.straat;
+      return { sid: sid, t: String(r.t || r.tijdstip || ''), type: r.type, lat: la, lon: lo,
+               glat: parseFloat(r.glat !== undefined ? r.glat : r.lat), glon: parseFloat(r.glon !== undefined ? r.glon : r.lon),
+               wid: String(r.osm_way_id || '') };
+    }).filter(function (r) { return isFinite(r.lat) && bounds.contains([r.lat, r.lon]); });
+    if (!rij.length) return;
+    tikken[sid] = rij;
+    var datum = (sm.datum || String(sm.start_tijd || '').slice(0, 10)).trim();
+    tellingen.push({ sid: sid, datum: datum, start: lijstTijd(sm.start_tijd), eind: lijstTijd(sm.eind_tijd || sm.start_tijd) });
+    // gelopen: de bezochte stukken (pocket) en de gelopen stukken zonder tik
+    var st = [];
+    (visitData[sid] || []).forEach(function (v) { st.push([v.wid, v.segIdx || 0]); });
+    (nulStukken[sid] || []).forEach(function (k) { var wd = wayData[k]; if (wd) st.push([wd.wayId, wd.segIdx || 0]); });
+    gelopen[sid] = st.filter(function (x) { return heleWeg(x[0]); }).map(function (x) {
+      var w = String(x[0]);
+      return { wid: w, s: lijstMidden(w, x[1], heleWeg(w), wegAantal[w] || aantal[w] || 1) };
+    });
+  });
+  if (!tellingen.length) return null;
+  var ruim = bounds.pad(0.5);
+  Object.keys(aantal).forEach(function (w) {
+    var g = heleWeg(w);   // fiets en auto: wegGeometrie; pocket: de stukken aan elkaar
+    if (g && g.length > 1 && g.some(function (p) { return ruim.contains(p); })) wegen[w] = { g: g, hw: hw[w] || '' };
+  });
+  return { tellingen: tellingen, tikken: tikken, gelopen: gelopen, namen: namen, wegen: wegen };
+}
+// De namen van de dwarsstraten en de parkeervlakken: één vraag voor het kaartbeeld
+function lijstOsm(bounds, voortgang) {
+  var b = bounds.pad(0.2), bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (x) { return x.toFixed(6); }).join(',');
+  var q = '[out:json][timeout:25][maxsize:67108864];(way["highway"]["name"](' + bb + ');way["amenity"="parking"](' + bb + '););out tags geom;';
+  return new Promise(function (res) { overpassFetch(q, function (d) { res(d); }, function () { res(null); }, voortgang); });
+}
+async function lijstNaarExcel() {
+  var bounds = map.getBounds(), inv = lijstInvoer(bounds);
+  if (!inv) { alert('Er staat geen parkeertelling met tikken in het kaartbeeld. Zet een parkeertelling aan, of schuif de kaart.'); return; }
+  var knop = document.getElementById('export-lijst-btn'), tekst = knop ? knop.lastChild.textContent : '';
+  if (knop) knop.lastChild.textContent = 'lijst: straatnamen ophalen\u2026';
+  try {
+    var osm = await lijstOsm(bounds, function (s) { if (knop) knop.lastChild.textContent = 'lijst: ' + s + '\u2026'; }), vlakken = [];
+    if (osm) (osm.elements || []).forEach(function (el) {
+      if (el.type !== 'way' || !el.geometry || el.geometry.length < 2) return;
+      var tg = el.tags || {}, id = String(el.id);
+      if (tg.amenity === 'parking') {
+        var r = el.geometry.map(function (p) { return [p.lon, p.lat]; });
+        if (r.length > 3 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1])
+          vlakken.push({ id: id, naam: tg.name || '', parking: tg.parking || '', ring: r });
+      } else if (tg.highway && tg.name) {
+        inv.namen[id] = tg.name;
+        if (!inv.wegen[id]) inv.wegen[id] = { g: el.geometry.map(function (p) { return [p.lat, p.lon]; }), hw: tg.highway };
+      }
+    });
+    if (knop) knop.lastChild.textContent = 'lijst: rekenen\u2026';
+    await new Promise(function (r) { setTimeout(r, 30); });
+    var T = LIJST.tabel({ metingen: LIJST.metingen(inv.tellingen), tikken: inv.tikken, gelopen: inv.gelopen,
+                          wegen: inv.wegen, namen: inv.namen, vlakken: vlakken });
+    if (!T.rijen.length) { alert('Geen straatblok of terrein met tikken in het kaartbeeld.'); return; }
+    var nu = new Date(), p = function (x) { return (x < 10 ? '0' : '') + x; };
+    var naam = 'telrapport_lijst_' + nu.getFullYear() + p(nu.getMonth() + 1) + p(nu.getDate()) + '_' + p(nu.getHours()) + p(nu.getMinutes()) + '.csv';
+    var url = URL.createObjectURL(new Blob([LIJST.csv(T)], { type: 'text/csv;charset=utf-8' }));
+    var a = document.createElement('a');
+    a.href = url; a.download = naam;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    window._lijstLaatste = { naam: naam, tabel: T, osm: !!osm };   // voor de test
+    if (!osm) alert('Lijst bewaard, maar OpenStreetMap gaf geen antwoord: een dwarsstraat zonder bekende naam staat als "?", '
+                    + 'en parkeerterreinen staan niet apart (hun plekken tellen bij de straat waar ze aan gesnapt zijn, of onder "niet ingedeeld"). '
+                    + 'Probeer het later nog eens.');
+  } finally {
+    if (knop) knop.lastChild.textContent = tekst;
+  }
+}
 
 /* ── origineel versus reconstructie (v2.59) ──────────────────────────────────
    De sessie_id verandert NIET bij reconstructie — telreconstructie schrijft
