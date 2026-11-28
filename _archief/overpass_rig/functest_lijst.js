@@ -2,6 +2,7 @@
 // Jay: "na selectie van een gebied, maak daarvan een lijst: straatnaam, wegvak
 // tussen straat1 en straat2, en daarvan de getelde vrije en bezette plaatsen, per
 // meting naast elkaar." Ontwerp: docs/superpowers/specs/2026-11-28-lijst-naar-excel-design.md
+// v3.68: met een gebied (de polygoon of het kaartbeeld).
 // Draaien vanuit de repo-root: node _archief/overpass_rig/functest_lijst.js
 const fs = require('fs'), vm = require('vm');
 const html = fs.readFileSync('telrapport.html', 'utf8');
@@ -100,6 +101,20 @@ eis('Tweede–eind: in a bezocht, niet geteld; in c niet gelopen', JSON.stringif
 eis('een blok zonder tik en zonder bezoek staat er niet in', !rij('Hoofdstraat', 'Eerste', 'eind'));
 const tr = T.rijen.find(r => String(r[0]).startsWith('Parkeerterrein'));
 eis('het terrein na de straten, met 0 vrij 1 bezet en "—" in c', tr && JSON.stringify(tr.slice(4)) === JSON.stringify([0, 1, '—', '—']) && T.rijen.indexOf(tr) > T.rijen.indexOf(rij('Hoofdstraat', 'Eerste', 'Tweede')), tr);
+
+console.log('\n== Een gebied (v3.68) ==');
+const metGebied = (x0, x1) => L.tabel({ metingen: [{ sids: ['a'], kop: '07-09 21:49' }, { sids: ['c'], kop: '10-09 11:04' }],
+  tikken: {
+    a: [tk('a', '21:50:00', 250, 4, 'bezet'), tk('a', '21:50:03', 256, 4, 'leeg'), tk('a', '21:51:00', 520, -20, 'bezet')].map(r => Object.assign(r, { wid: r.lon > LON + 450 / KX ? '6' : '1', glat: r.lat, glon: r.lon })),
+    c: [Object.assign(tk('c', '11:05:00', 250, 4, 'leeg'), { glat: 0, glon: 0 })] },
+  gelopen: { a: [{ wid: '1', s: 450 }], c: [] }, wegen, namen, vlakken,
+  gebied: (la, lo) => lo >= LON + x0 / KX && lo <= LON + x1 / KX });
+const G1 = metGebied(280, 320);
+eis('alleen het blok met zijn midden in het gebied (x=300), heel: beide tikken bij x=250 en 256 tellen',
+  JSON.stringify(G1.rijen) === JSON.stringify([['Hoofdstraat', 'Eerste', 'Tweede', 200, 1, 1, 1, 0]]), G1.rijen);
+const G2 = metGebied(480, 620);   // Tweede–eind loopt van 400 tot 800: midden 600
+eis('van 480 tot 620: Tweede–eind en het terrein; meting c heeft daar niets en valt weg',
+  G2.kop.length === 6 && G2.rijen.length === 2 && G2.rijen[0][1] === 'Tweede' && String(G2.rijen[1][0]).startsWith('Parkeerterrein'), [G2.kop, G2.rijen]);
 
 console.log('\n== Het bestand ==');
 const csv = L.csv(T);

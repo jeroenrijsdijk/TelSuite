@@ -19,8 +19,8 @@ NIEUW_DIR = os.environ.get('VALIDEER_NIEUW', '/home/claude/build')
 ZONDER_RELEASE = os.environ.get('VALIDEER_ZONDER_RELEASE') == '1'
 # Per release bijwerken. RELEASE moet overeenkomen met index.html, de stand van
 # zaken en de naam van de overdracht; zie de sectie 'releasenummer' onderaan.
-RELEASE = 'v3.67'
-# v3.67: Telrapport, lijst naar Excel (een knop en het rekenblok LIJST).
+RELEASE = 'v3.68'
+# v3.68: Telrapport, lijst naar Excel: de polygoon als gebied, en de knop laat zien dat hij bezig is.
 VERWACHT_GEWIJZIGD = {'telrapport.html', 'index.html', 'traffic_counter_help.html'}
 VERWACHT_VERWIJDERD = set()
 

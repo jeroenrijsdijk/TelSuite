@@ -69,6 +69,10 @@ Parkeerterrein (3 vlakken) bij Eikenweg;;;;14;40;—;—
   - niet gelopen: `—`.
 - **Het gebied**: wat je op de kaart ziet, met de tellingen die aan staan
   (parkeertellingen: pocket parkeren en parkeertelling).
+  *v3.68:* is er een polygoon getekend, dan die (Jay: "je hoeft ook alleen maar de
+  wegvakken binnen het polygon in de csv te rapporteren"). Een blok doet mee als
+  zijn midden in het gebied ligt, en dan heel; een terrein als het midden van zijn
+  vlakken erin ligt.
 - **Volgorde**: straatblokken op straat, tussen en en; dan de terreinen; dan
   "(niet ingedeeld)" voor de rest.
 

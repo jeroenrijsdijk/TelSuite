@@ -29,6 +29,12 @@ En een parkeertelling (auto):
   D. Geen parkeertelling in beeld: een melding, geen bestand.
   E. Met de parkeertelling erbij: een derde meting; vrij = leeg, bezet = goed,
      fout en spec.
+  F. (v3.68) De knop laat zien dat hij bezig is: meteen na de klik een tekst,
+     tijdens een trage Overpass een klok die doortelt en een pulserend bolletje;
+     een tweede klik doet niets; daarna de knop terug.
+  G. (v3.68) Een getekende polygoon is het gebied: alleen de blokken met hun
+     midden erin, heel (ook de tikken buiten de polygoon); geen terrein buiten;
+     een meting zonder iets in de polygoon valt weg.
 
 Hulp (server, CDN-omleiding) komt uit hersteltest.py ernaast.
 Draaien vanuit de suite-root:  python3 _archief/overpass_rig/lijsttest.py
@@ -210,6 +216,57 @@ with sync_playwright() as p:
     eis('Hoofdstraat Eerste–Tweede: 2 vrij, 3 bezet (goed, fout, spec); de niet gesnapte tik niet',
         rij('Hoofdstraat', 'Eerste', 'Tweede') == ['Hoofdstraat', 'Eerste', 'Tweede', '200', '1', '5', '2', '1', '2', '3'], rij('Hoofdstraat', 'Eerste', 'Tweede'))
     eis('geen melding, geen fout', not meldingen and not fouten, (meldingen, fouten))
+    ctx.close()
+
+    print('\n== F. Bezig (v3.68) ==')
+    ctx, pg, fouten, meldingen, vragen = open_rapport(b)
+    vragen.clear()
+    pg.evaluate("""() => { const echt = overpassFetch;
+        overpassFetch = function (q, ok, fail, prog) { if (prog) prog('verbinden met overpass-api.de');
+                                                       setTimeout(function () { echt(q, ok, fail, prog); }, 2600); }; }""")
+    with pg.expect_download(timeout=20000) as d:
+        direct = pg.evaluate("""() => { const k = document.getElementById('export-lijst-btn'); k.click();
+            return { tekst: k.textContent.trim(), uit: k.disabled, puls: k.classList.contains('bezig') }; }""")
+        pg.wait_for_timeout(1700)
+        later = pg.evaluate("""() => { const k = document.getElementById('export-lijst-btn');
+            return { tekst: k.textContent.trim(), uit: k.disabled,
+                     anim: getComputedStyle(k.querySelector('.dot')).animationName }; }""")
+        pg.evaluate("document.getElementById('export-lijst-btn').click()")
+    eis('meteen na de klik: "⏳ lijst: tellingen verzamelen…", de knop uit, het bolletje pulseert',
+        direct == {'tekst': '\u23f3 lijst: tellingen verzamelen\u2026', 'uit': True, 'puls': True}, direct)
+    eis('tijdens het wachten op Overpass: wat hij doet, en een klok in seconden',
+        re.fullmatch('\u23f3 lijst: straatnamen: verbinden met overpass-api\\.de\u2026 [12] s', later['tekst'])
+        and later['uit'] and later['anim'] == 'dotPuls', later)
+    pg.wait_for_timeout(400)
+    eis('een tweede klik tijdens het werk: geen tweede lijst, geen tweede vraag', len(vragen) == 1, vragen)
+    na = pg.evaluate("""() => { const k = document.getElementById('export-lijst-btn');
+        return { tekst: k.textContent.trim(), uit: k.disabled, puls: k.classList.contains('bezig'), cursor: k.style.cursor }; }""")
+    eis('daarna de knop terug', na == {'tekst': 'lijst naar Excel (CSV)', 'uit': False, 'puls': False, 'cursor': ''}, na)
+    eis('geen melding, geen fout', not meldingen and not fouten, (meldingen, fouten))
+    ctx.close()
+
+    print('\n== G. De polygoon (v3.68) ==')
+    ctx, pg, fouten, meldingen, vragen = open_rapport(b)
+    def polygoon(x0, x1, y0, y1):
+        pts = [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)]
+        pg.evaluate('(p) => { clearPolygonShape(); polyShape = L.polygon(p).addTo(map); }', [list(q) for q in pts])
+    polygoon(250, 450, -40, 150)     # het midden van Eerste–Tweede (x=300) erin; Eerste (x=200) en Tweede–eind (x=500) niet
+    _, tekst = lijst(pg); R = rijen(tekst)
+    eis('alleen Hoofdstraat Eerste–Tweede, heel: ook de tikken bij x=220 en 240 buiten de polygoon tellen mee',
+        R[1:] == [['Hoofdstraat', 'Eerste', 'Tweede', '200', '1', '5', '2', '1']], R)
+    polygoon(150, 450, -40, 150)
+    _, tekst = lijst(pg); R = rijen(tekst)
+    eis('met Eerste-noord erbij: twee regels; Tweede–eind en het terrein (midden x=500 en 522) niet',
+        [r[:3] for r in R[1:]] == [['Eerste', 'Hoofdstraat', 'eind'], ['Hoofdstraat', 'Eerste', 'Tweede']], R)
+    polygoon(150, 250, 10, 150)
+    _, tekst = lijst(pg); R = rijen(tekst)
+    eis('alleen Eerste-noord: de dagmeting heeft daar niets en valt weg',
+        R[0][4:] == ['01-10 21:30 vrij', '01-10 21:30 bezet'] and R[1:] == [['Eerste', 'Hoofdstraat', 'eind', '100', '0', '3']], R)
+    polygoon(1000, 1200, 500, 700)
+    lijst(pg, verwacht=False)
+    eis('een polygoon zonder tellingen: een melding over de polygoon, geen bestand',
+        len(meldingen) == 1 and 'de polygoon' in meldingen[0], meldingen)
+    eis('geen fout', not fouten, fouten)
     ctx.close()
     b.close()
 
