@@ -53,8 +53,8 @@ const M = L.metingen([
   { sid: 'c', datum: '2026-09-10', start: '11:04:10', eind: '11:23:48' },
   { sid: 'b', datum: '2026-09-07', start: '22:31:00', eind: '22:32:40' },
   { sid: 'd', datum: '2026-09-07', start: '23:30:00', eind: '23:40:00' }]);
-eis('dezelfde dag binnen 30 min samen; een uur later apart; op datum en tijd',
-  JSON.stringify(M.map(m => [m.sids, m.kop])) === JSON.stringify([[['a', 'b'], '07-09 21:49'], [['d'], '07-09 23:30'], [['c'], '10-09 11:04']]), M);
+eis('dezelfde dag binnen 30 min samen; een uur later apart; op datum (met jaar, v3.69) en tijd',
+  JSON.stringify(M.map(m => [m.sids, m.kop])) === JSON.stringify([[['a', 'b'], '07-09-2026 21:49'], [['d'], '07-09-2026 23:30'], [['c'], '10-09-2026 11:04']]), M);
 
 console.log('\n== Ontdubbelen binnen een meting ==');
 const tk = (sid, t, x, y, type) => { const p = P(x, y); return { sid, t: '2026-09-07T' + t, lat: p[0], lon: p[1], type, wid: '1' }; };
@@ -94,13 +94,18 @@ const T = L.tabel({
   gelopen: { a: [{ wid: '1', s: 450 }], c: [] },          // a liep ook Tweede–eind, zonder tik
   wegen, namen, vlakken
 });
-eis('de kop', T.kop.join(';') === 'straat;tussen;en;lengte_m;07-09 21:49 vrij;07-09 21:49 bezet;10-09 11:04 vrij;10-09 11:04 bezet', T.kop);
-const rij = (s, t, e) => T.rijen.find(r => r[0] === s && r[1] === t && r[2] === e);
-eis('Eerste–Tweede: 1 vrij 1 bezet, en 1 vrij 0 bezet', JSON.stringify(rij('Hoofdstraat', 'Eerste', 'Tweede')) === JSON.stringify(['Hoofdstraat', 'Eerste', 'Tweede', 200, 1, 1, 1, 0]), rij('Hoofdstraat', 'Eerste', 'Tweede'));
-eis('Tweede–eind: in a bezocht, niet geteld; in c niet gelopen', JSON.stringify(rij('Hoofdstraat', 'Tweede', 'eind')) === JSON.stringify(['Hoofdstraat', 'Tweede', 'eind', 400, 'bezocht, niet geteld', '', '—', '—']), rij('Hoofdstraat', 'Tweede', 'eind'));
+eis('de kop: nr vooraan (v3.69)', T.kop.join(';') === 'nr;straat;tussen;en;lengte_m;07-09 21:49 vrij;07-09 21:49 bezet;10-09 11:04 vrij;10-09 11:04 bezet', T.kop);
+const rij = (s, t, e) => T.rijen.find(r => r[1] === s && r[2] === t && r[3] === e);
+eis('Eerste–Tweede: 1 vrij 1 bezet, en 1 vrij 0 bezet', JSON.stringify(rij('Hoofdstraat', 'Eerste', 'Tweede').slice(1)) === JSON.stringify(['Hoofdstraat', 'Eerste', 'Tweede', 200, 1, 1, 1, 0]), rij('Hoofdstraat', 'Eerste', 'Tweede'));
+eis('Tweede–eind: in a bezocht, niet geteld; in c niet gelopen', JSON.stringify(rij('Hoofdstraat', 'Tweede', 'eind').slice(1)) === JSON.stringify(['Hoofdstraat', 'Tweede', 'eind', 400, 'bezocht, niet geteld', '', '—', '—']), rij('Hoofdstraat', 'Tweede', 'eind'));
 eis('een blok zonder tik en zonder bezoek staat er niet in', !rij('Hoofdstraat', 'Eerste', 'eind'));
-const tr = T.rijen.find(r => String(r[0]).startsWith('Parkeerterrein'));
-eis('het terrein na de straten, met 0 vrij 1 bezet en "—" in c', tr && JSON.stringify(tr.slice(4)) === JSON.stringify([0, 1, '—', '—']) && T.rijen.indexOf(tr) > T.rijen.indexOf(rij('Hoofdstraat', 'Eerste', 'Tweede')), tr);
+const tr = T.rijen.find(r => String(r[1]).startsWith('Parkeerterrein'));
+eis('het terrein na de straten, met 0 vrij 1 bezet en "—" in c', tr && JSON.stringify(tr.slice(5)) === JSON.stringify([0, 1, '—', '—']) && T.rijen.indexOf(tr) > T.rijen.indexOf(rij('Hoofdstraat', 'Eerste', 'Tweede')), tr);
+eis('de regels genummerd vanaf 1 (v3.69)', T.rijen.map(r => r[0]).join(',') === T.rijen.map((r, i) => i + 1).join(','), T.rijen.map(r => r[0]));
+const pb = T.plekken[T.rijen.indexOf(rij('Hoofdstraat', 'Eerste', 'Tweede'))], pt = T.plekken[T.rijen.indexOf(tr)];
+eis('de plek van een blok: zijn lijnen en zijn midden (x=300)', pb && pb.soort === 'blok' && Math.abs((pb.midden[1] - LON) * KX - 300) < 1 && Math.abs((pb.midden[0] - LAT) * KY) < 1, pb && pb.midden);
+eis('de plek van een terrein: de ringen van zijn vlakken en hun midden', pt && pt.soort === 'terrein' && pt.ringen.length === 2 && Math.abs((pt.midden[1] - LON) * KX - 522.5) < 2, pt && pt.midden);
+eis('evenveel plekken als regels', T.plekken.length === T.rijen.length);
 
 console.log('\n== Een gebied (v3.68) ==');
 const metGebied = (x0, x1) => L.tabel({ metingen: [{ sids: ['a'], kop: '07-09 21:49' }, { sids: ['c'], kop: '10-09 11:04' }],
@@ -111,15 +116,37 @@ const metGebied = (x0, x1) => L.tabel({ metingen: [{ sids: ['a'], kop: '07-09 21
   gebied: (la, lo) => lo >= LON + x0 / KX && lo <= LON + x1 / KX });
 const G1 = metGebied(280, 320);
 eis('alleen het blok met zijn midden in het gebied (x=300), heel: beide tikken bij x=250 en 256 tellen',
-  JSON.stringify(G1.rijen) === JSON.stringify([['Hoofdstraat', 'Eerste', 'Tweede', 200, 1, 1, 1, 0]]), G1.rijen);
+  JSON.stringify(G1.rijen) === JSON.stringify([[1, 'Hoofdstraat', 'Eerste', 'Tweede', 200, 1, 1, 1, 0]]), G1.rijen);
 const G2 = metGebied(480, 620);   // Tweede–eind loopt van 400 tot 800: midden 600
 eis('van 480 tot 620: Tweede–eind en het terrein; meting c heeft daar niets en valt weg',
-  G2.kop.length === 6 && G2.rijen.length === 2 && G2.rijen[0][1] === 'Tweede' && String(G2.rijen[1][0]).startsWith('Parkeerterrein'), [G2.kop, G2.rijen]);
+  G2.kop.length === 7 && G2.rijen.length === 2 && G2.rijen[0][2] === 'Tweede' && String(G2.rijen[1][1]).startsWith('Parkeerterrein'), [G2.kop, G2.rijen]);
 
-console.log('\n== Het bestand ==');
-const csv = L.csv(T);
-eis('UTF-8 met BOM, puntkomma, CRLF voor Excel', csv.charCodeAt(0) === 0xFEFF && csv.includes('\r\n') && csv.split('\r\n')[0].slice(1) === T.kop.join(';'));
-eis('een puntkomma of aanhalingsteken in een naam wordt omsloten', L.csv({ kop: ['a'], rijen: [['x;y'], ['z"w']] }).includes('"x;y"') && L.csv({ kop: ['a'], rijen: [['z"w']] }).includes('"z""w"'));
-
+console.log('\n== Het Excel-bestand (v3.69) ==');
+let JSZip = null; try { JSZip = require('jszip'); } catch (e) {}
+const XA = html.indexOf('/* ── Excel-bestand (v3.69)'), XZ = html.indexOf('/* ── einde Excel-bestand ── */');
+const xctx = {}; vm.createContext(xctx); vm.runInContext(html.slice(XA, XZ) + '\nthis.X = XLSX_LIJST;', xctx);
+eis('kolomletters: A, Z, AA, AZ, BA', ['A', 'Z', 'AA', 'AZ', 'BA'].join() === [0, 25, 26, 51, 52].map(xctx.X.kol).join());
+(async () => {
+  if (!JSZip) { console.log('  (jszip ontbreekt: het bestand niet getest; zet NODE_PATH)'); fout++; return; }
+  const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3]);
+  const z = xctx.X.maak(JSZip, { naam: 'lijst', kop: T.kop, rijen: T.rijen.concat([[99, 'a & <b> "c"\u0001', '', '', '', 'x']]) },
+                        { naam: 'kaart', tekst: 'De nummers', png, w: 400, h: 300 });
+  const terug = await JSZip.loadAsync(await z.generateAsync({ type: 'nodebuffer' }));
+  const lees = n => terug.file(n) ? terug.file(n).async('string') : Promise.resolve(null);
+  const delen = ['[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml',
+                 'xl/worksheets/sheet1.xml', 'xl/worksheets/sheet2.xml', 'xl/worksheets/_rels/sheet2.xml.rels',
+                 'xl/drawings/drawing1.xml', 'xl/drawings/_rels/drawing1.xml.rels', 'xl/media/image1.png'];
+  eis('alle delen van een .xlsx met een plaatje', delen.every(n => terug.file(n)), delen.filter(n => !terug.file(n)));
+  const s1 = await lees('xl/worksheets/sheet1.xml'), wb = await lees('xl/workbook.xml'), d1 = await lees('xl/drawings/drawing1.xml');
+  eis('de kop vet, de koprij vast, een filter erop', /<c r="A1" s="1" t="inlineStr"><is><t xml:space="preserve">nr<\/t>/.test(s1) && /state="frozen"/.test(s1) && /<autoFilter ref="A1:I\d+"\/>/.test(s1), s1.slice(0, 400));
+  eis('getallen als getal, tekst als tekst', /<c r="F2"><v>1<\/v><\/c>/.test(s1) && /<c r="A2"><v>1<\/v><\/c>/.test(s1) && s1.includes('<t xml:space="preserve">bezocht, niet geteld</t>'), s1.slice(0, 900));
+  eis('XML-tekens ontsnapt, een stuurteken weg', s1.includes('a &amp; &lt;b&gt; &quot;c&quot;</t>'), s1.slice(-400));
+  eis('de tabbladen lijst en kaart, met het filterbereik', /<sheet name="lijst" sheetId="1"/.test(wb) && /<sheet name="kaart" sheetId="2"/.test(wb) && /'lijst'!\$A\$1:\$I\$\d+</.test(wb), wb);
+  eis('het plaatje op 400 × 300 beeldpunten (EMU)', d1.includes('cx="3810000" cy="2857500"') && d1.includes('r:embed="rId1"'), d1);
+  eis('het plaatje zelf', Buffer.from(await terug.file('xl/media/image1.png').async('uint8array')).equals(Buffer.from(png)));
+  const zonder = await JSZip.loadAsync(await xctx.X.maak(JSZip, { naam: 'lijst', kop: ['a'], rijen: [[1]] }, null).generateAsync({ type: 'nodebuffer' }));
+  eis('zonder kaart: één tabblad, geen tekening', !zonder.file('xl/worksheets/sheet2.xml') && !zonder.file('xl/drawings/drawing1.xml') && !(await zonder.file('[Content_Types].xml').async('string')).includes('png'));
+})().catch(e => { fout++; console.log('  FOUT ' + e); }).then(() => {
 console.log('\n' + (fout ? ok + ' ok, ' + fout + ' FOUT' : 'ALLE ' + ok + ' TESTS OK'));
 process.exit(fout ? 1 : 0);
+});

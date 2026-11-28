@@ -32,6 +32,9 @@ En een parkeertelling (auto):
   F. (v3.68) De knop laat zien dat hij bezig is: meteen na de klik een tekst,
      tijdens een trage Overpass een klok die doortelt en een pulserend bolletje;
      een tweede klik doet niets; daarna de knop terug.
+  H. (v3.69) De ondergrond komt niet: toch het bestand met de kaart (wit), en een
+     melding.
+  (v3.69 ook in A: .xlsx, de kolom nr, het tabblad kaart met het plaatje.)
   G. (v3.68) Een getekende polygoon is het gebied: alleen de blokken met hun
      midden erin, heel (ook de tikken buiten de polygoon); geen terrein buiten;
      een meting zonder iets in de polygoon valt weg.
@@ -119,10 +122,22 @@ OSM_LIJST = json.dumps({'version': 0.6, 'elements': [
     ovp_way(2003, TWEEDE, {'highway': 'tertiary', 'name': 'Tweede'}),
     ovp_way(2901, VLAK, {'amenity': 'parking', 'parking': 'surface'})]})
 
-def open_rapport(b, osm_ok=True, zips=(A, B, C)):
-    vragen = []
+def _tegel():   # een grijze kaarttegel van 256 × 256 (PNG, zonder PIL)
+    import struct, zlib
+    rauw = b''.join(b'\x00' + bytes([232, 232, 232]) * 256 for _ in range(256))
+    blok = lambda s, d: struct.pack('>I', len(d)) + s + d + struct.pack('>I', zlib.crc32(s + d) & 0xffffffff)
+    return (b'\x89PNG\r\n\x1a\n' + blok(b'IHDR', struct.pack('>IIBBBBB', 256, 256, 8, 2, 0, 0, 0))
+            + blok(b'IDAT', zlib.compress(rauw)) + blok(b'IEND', b''))
+TEGEL = _tegel()
+
+def open_rapport(b, osm_ok=True, zips=(A, B, C), tegels_ok=True):
+    vragen = []; open_rapport.tegels = []
     def r_(r):
         u = r.request.url
+        if 'service.pdok.nl' in u:     # v3.69: de ondergrond van de kaart in het Excel-bestand
+            open_rapport.tegels.append(u)
+            if not tegels_ok: return r.fulfill(status=503, body='')
+            return r.fulfill(body=TEGEL, content_type='image/png', headers={'Access-Control-Allow-Origin': '*'})
         if 'overpass' in u:
             vragen.append(urllib.parse.unquote_plus(u))
             if not osm_ok: return r.fulfill(status=500, body='')                # een fout, geen limiet: korte pauzes
@@ -147,9 +162,30 @@ def lijst(pg, verwacht=True):
     with pg.expect_download(timeout=20000) as d:
         pg.evaluate("document.getElementById('export-lijst-btn').click()")
     pad = os.path.join(TMP, d.value.suggested_filename); d.value.save_as(pad)
-    return d.value.suggested_filename, open(pad, 'rb').read().decode('utf-8')
+    return d.value.suggested_filename, pad
 
-def rijen(tekst): return [r.split(';') for r in tekst.lstrip('﻿').split('\r\n') if r]
+# v3.69: het bestand is een .xlsx. Lezen met zipfile en ElementTree (geen openpyxl
+# op GitHub). Elke cel als tekst, zoals vroeger de CSV.
+import xml.etree.ElementTree as ET
+NSX = {'m': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+def blad(pad, n=1):
+    with zipfile.ZipFile(pad) as z: root = ET.fromstring(z.read('xl/worksheets/sheet%d.xml' % n))
+    uit = []
+    for row in root.iterfind('.//m:sheetData/m:row', NSX):
+        r = []
+        for c in row.iterfind('m:c', NSX):
+            j = 0
+            for ch in re.match(r'[A-Z]+', c.get('r')).group(0): j = j * 26 + ord(ch) - 64
+            while len(r) < j - 1: r.append('')
+            v_ = c.find('m:v', NSX); t_ = c.find('m:is/m:t', NSX)
+            r.append(v_.text if v_ is not None else (t_.text or '') if t_ is not None else '')
+        uit.append(r)
+    breed = max(len(r) for r in uit)
+    return [r + [''] * (breed - len(r)) for r in uit]
+def rijen(pad):   # zonder de kolom nr, zodat de regels te vergelijken zijn met v3.67
+    R = blad(pad)
+    rijen.nrs = [r[0] for r in R]
+    return [r[1:] for r in R]
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -158,12 +194,30 @@ with sync_playwright() as p:
     ctx, pg, fouten, meldingen, vragen = open_rapport(b)
     eis('drie tellingen geladen', len(pg.evaluate('Object.keys(sessions)')) == 3, pg.evaluate('Object.keys(sessions)'))
     vragen.clear()
-    naam, tekst = lijst(pg)
-    R = rijen(tekst)
-    eis('de bestandsnaam: telrapport_lijst_<jjjjmmdd_uumm>.csv', re.fullmatch(r'telrapport_lijst_\d{8}_\d{4}\.csv', naam), naam)
-    eis('UTF-8 met BOM, puntkomma, CRLF', tekst.startswith('﻿') and '\r\n' in tekst and ';' in tekst)
+    naam, xlsx = lijst(pg)
+    R = rijen(xlsx)
+    eis('de bestandsnaam: telrapport_lijst_<jjjjmmdd_uumm>.xlsx (v3.69)', re.fullmatch(r'telrapport_lijst_\d{8}_\d{4}\.xlsx', naam), naam)
+    eis('de regels genummerd vanaf 1, de kop "nr" (v3.69)', rijen.nrs == ['nr'] + [str(i) for i in range(1, len(R))], rijen.nrs)
+    with zipfile.ZipFile(xlsx) as z:
+        namen = z.namelist(); png = z.read('xl/media/image1.png') if 'xl/media/image1.png' in namen else b''
+        tek = z.read('xl/drawings/drawing1.xml').decode() if 'xl/drawings/drawing1.xml' in namen else ''
+    eis('een tabblad kaart met het plaatje en de uitleg in A1',
+        png[:8] == b'\x89PNG\r\n\x1a\n' and 'r:embed="rId1"' in tek and blad(xlsx, 2)[0][0].startswith('De nummers op de kaart zijn de nummers in kolom nr'), namen)
+    k = pg.evaluate('window._lijstLaatste.kaart')
+    eis('het plaatje: minstens 900 × 650 beeldpunten, met ondergrond (tegels van PDOK grijs gevraagd)',
+        k and k['w'] >= 900 and k['h'] >= 650 and not k['zonder'] and open_rapport.tegels and all('/grijs/EPSG:3857/' in u for u in open_rapport.tegels), (k, open_rapport.tegels[:2]))
+    tekening = pg.evaluate("""async () => {   // het plaatje opnieuw tekenen en de pixels tellen
+        const T = window._lijstLaatste.tabel, k = await lijstKaart(T, lijstGebied(), null);
+        const img = await createImageBitmap(new Blob([k.png], {type: 'image/png'}));
+        const c = document.createElement('canvas'); c.width = k.w; c.height = k.h; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+        const d = x.getImageData(0, 0, k.w, k.h).data; let blauw = 0, wit = 0;
+        for (let i = 0; i < d.length; i += 4) { if (d[i] < 60 && d[i+1] < 110 && d[i+2] > 190) blauw++; if (d[i] > 250 && d[i+1] > 250 && d[i+2] > 250) wit++; }
+        return { blauw, wit, n: T.plekken.filter(p => p).length };
+    }""")
+    eis('op het plaatje: blauwe blokken en terrein, witte nummerrondjes (één per regel met een plek)',
+        tekening['blauw'] > 500 and tekening['wit'] > 300 and tekening['n'] == len(R) - 1, tekening)
     eis('de kop: twee metingen (A en B samen), op hun begin',
-        R[0] == ['straat', 'tussen', 'en', 'lengte_m', '01-10 21:30 vrij', '01-10 21:30 bezet', '02-10 11:00 vrij', '02-10 11:00 bezet'], R[0])
+        R[0] == ['straat', 'tussen', 'en', 'lengte_m', '01-10-2026 21:30 vrij', '01-10-2026 21:30 bezet', '02-10-2026 11:00 vrij', '02-10-2026 11:00 bezet'], R[0])
     rij = lambda *k: next((r for r in R[1:] if r[:len(k)] == list(k)), None)
     eis('Hoofdstraat Eerste–Tweede: 1 vrij 5 bezet (de tweede doorgang telt niet), en 2 vrij 1 bezet',
         rij('Hoofdstraat', 'Eerste', 'Tweede') == ['Hoofdstraat', 'Eerste', 'Tweede', '200', '1', '5', '2', '1'], rij('Hoofdstraat', 'Eerste', 'Tweede'))
@@ -180,17 +234,17 @@ with sync_playwright() as p:
     eis('één Overpass-vraag: straten met naam en parkeervlakken, in het kaartbeeld',
         len(vragen) == 1 and '["highway"]["name"]' in vragen[0] and '["amenity"="parking"]' in vragen[0] and 'maxsize' in vragen[0], vragen)
     eis('geen melding, geen fout', not meldingen and not fouten, (meldingen, fouten))
-    eis('de knop heeft daarna zijn tekst terug', pg.evaluate("document.getElementById('export-lijst-btn').textContent.trim()") == 'lijst naar Excel (CSV)')
+    eis('de knop heeft daarna zijn tekst terug', pg.evaluate("document.getElementById('export-lijst-btn').textContent.trim()") == 'lijst naar Excel')
 
     print('\n== B. Een telling uit ==')
     pg.evaluate("sessions['20261002_110000_dag_pkt_p'].visible = false")
-    _, tekst = lijst(pg); R = rijen(tekst)
-    eis('alleen de avondmeting', R[0][4:] == ['01-10 21:30 vrij', '01-10 21:30 bezet'], R[0])
+    _, xlsx = lijst(pg); R = rijen(xlsx)
+    eis('alleen de avondmeting', R[0][4:] == ['01-10-2026 21:30 vrij', '01-10-2026 21:30 bezet'], R[0])
     ctx.close()
 
     print('\n== C. Overpass faalt ==')
     ctx, pg, fouten, meldingen, vragen = open_rapport(b, osm_ok=False)
-    _, tekst = lijst(pg); pg.wait_for_timeout(300); R = rijen(tekst)
+    _, xlsx = lijst(pg); pg.wait_for_timeout(300); R = rijen(xlsx)
     rij = lambda *k: next((r for r in R[1:] if r[:len(k)] == list(k)), None)
     eis('toch een bestand, met een melding over OpenStreetMap', len(meldingen) == 1 and 'OpenStreetMap gaf geen antwoord' in meldingen[0], meldingen)
     h = rij('Hoofdstraat', 'Eerste', 'eind')
@@ -210,9 +264,9 @@ with sync_playwright() as p:
 
     print('\n== E. Met een parkeertelling ==')
     ctx, pg, fouten, meldingen, vragen = open_rapport(b, zips=(A, B, C, D))
-    _, tekst = lijst(pg); R = rijen(tekst)
+    _, xlsx = lijst(pg); R = rijen(xlsx)
     rij = lambda *k: next((r for r in R[1:] if r[:len(k)] == list(k)), None)
-    eis('drie metingen; de parkeertelling als derde', R[0][8:] == ['03-10 09:00 vrij', '03-10 09:00 bezet'], R[0])
+    eis('drie metingen; de parkeertelling als derde', R[0][8:] == ['03-10-2026 09:00 vrij', '03-10-2026 09:00 bezet'], R[0])
     eis('Hoofdstraat Eerste–Tweede: 2 vrij, 3 bezet (goed, fout, spec); de niet gesnapte tik niet',
         rij('Hoofdstraat', 'Eerste', 'Tweede') == ['Hoofdstraat', 'Eerste', 'Tweede', '200', '1', '5', '2', '1', '2', '3'], rij('Hoofdstraat', 'Eerste', 'Tweede'))
     eis('geen melding, geen fout', not meldingen and not fouten, (meldingen, fouten))
@@ -241,7 +295,7 @@ with sync_playwright() as p:
     eis('een tweede klik tijdens het werk: geen tweede lijst, geen tweede vraag', len(vragen) == 1, vragen)
     na = pg.evaluate("""() => { const k = document.getElementById('export-lijst-btn');
         return { tekst: k.textContent.trim(), uit: k.disabled, puls: k.classList.contains('bezig'), cursor: k.style.cursor }; }""")
-    eis('daarna de knop terug', na == {'tekst': 'lijst naar Excel (CSV)', 'uit': False, 'puls': False, 'cursor': ''}, na)
+    eis('daarna de knop terug', na == {'tekst': 'lijst naar Excel', 'uit': False, 'puls': False, 'cursor': ''}, na)
     eis('geen melding, geen fout', not meldingen and not fouten, (meldingen, fouten))
     ctx.close()
 
@@ -251,21 +305,30 @@ with sync_playwright() as p:
         pts = [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)]
         pg.evaluate('(p) => { clearPolygonShape(); polyShape = L.polygon(p).addTo(map); }', [list(q) for q in pts])
     polygoon(250, 450, -40, 150)     # het midden van Eerste–Tweede (x=300) erin; Eerste (x=200) en Tweede–eind (x=500) niet
-    _, tekst = lijst(pg); R = rijen(tekst)
+    _, xlsx = lijst(pg); R = rijen(xlsx)
     eis('alleen Hoofdstraat Eerste–Tweede, heel: ook de tikken bij x=220 en 240 buiten de polygoon tellen mee',
         R[1:] == [['Hoofdstraat', 'Eerste', 'Tweede', '200', '1', '5', '2', '1']], R)
     polygoon(150, 450, -40, 150)
-    _, tekst = lijst(pg); R = rijen(tekst)
+    _, xlsx = lijst(pg); R = rijen(xlsx)
     eis('met Eerste-noord erbij: twee regels; Tweede–eind en het terrein (midden x=500 en 522) niet',
         [r[:3] for r in R[1:]] == [['Eerste', 'Hoofdstraat', 'eind'], ['Hoofdstraat', 'Eerste', 'Tweede']], R)
     polygoon(150, 250, 10, 150)
-    _, tekst = lijst(pg); R = rijen(tekst)
+    _, xlsx = lijst(pg); R = rijen(xlsx)
     eis('alleen Eerste-noord: de dagmeting heeft daar niets en valt weg',
-        R[0][4:] == ['01-10 21:30 vrij', '01-10 21:30 bezet'] and R[1:] == [['Eerste', 'Hoofdstraat', 'eind', '100', '0', '3']], R)
+        R[0][4:] == ['01-10-2026 21:30 vrij', '01-10-2026 21:30 bezet'] and R[1:] == [['Eerste', 'Hoofdstraat', 'eind', '100', '0', '3']], R)
     polygoon(1000, 1200, 500, 700)
     lijst(pg, verwacht=False)
     eis('een polygoon zonder tellingen: een melding over de polygoon, geen bestand',
         len(meldingen) == 1 and 'de polygoon' in meldingen[0], meldingen)
+    eis('geen fout', not fouten, fouten)
+    ctx.close()
+    print('\n== H. Geen ondergrond (v3.69) ==')
+    ctx, pg, fouten, meldingen, vragen = open_rapport(b, tegels_ok=False)
+    _, xlsx = lijst(pg); pg.wait_for_timeout(300); R = rijen(xlsx)
+    k = pg.evaluate('window._lijstLaatste.kaart')
+    with zipfile.ZipFile(xlsx) as z: heeft = 'xl/media/image1.png' in z.namelist()
+    eis('toch het bestand, met de lijst en de kaart zonder ondergrond', len(R) == 5 and heeft and k['zonder'], (len(R), heeft, k))
+    eis('een melding over de ondergrond', len(meldingen) == 1 and 'ondergrond van de kaart (PDOK) kwam niet' in meldingen[0], meldingen)
     eis('geen fout', not fouten, fouten)
     ctx.close()
     b.close()
