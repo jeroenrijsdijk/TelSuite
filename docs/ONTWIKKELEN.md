@@ -42,7 +42,7 @@ Scripts); de ZIP's gaan verder een KNIME-pijplijn in.
 |---|---|
 | `telplanning.html` | planning maken en dekking beoordelen |
 | `telreconstructie.html` | nabewerking: hersnappen, richting, handmatige correctie |
-| `telrapport.html` | kaartvisualisatie en analyse, ook van verzamel-ZIP's |
+| `telrapport.html` | kaartvisualisatie en analyse, ook van verzamel-ZIP's. Bewaren als verzamel-ZIP, GeoPackage (sql.js) en, voor parkeertellingen, *lijst naar Excel* (v3.67–v3.69): rekenblok `LIJST`, een eigen .xlsx-schrijver `XLSX_LIJST` op JSZip en een kaartplaatje `lijstKaart` op PDOK grijs |
 | `telarchief.html` | Archief (v3.33; tot dan Ordenen, v3.31): de verkenner over alle tellingen. *Overzicht*: kaart (Leaflet, clusterbol van telrapport), filters, tabel en `catalogus.csv` in de moedermap. *Ordenen*: ZIP's in een map per soort telling, originelen met een reconstructie in een submap. File System Access API (Chrome, Edge); elders alleen bekijken en de CSV als download |
 | `passanten.html` | Passanten per uur (v3.34): winkelstraat-ZIP's in, dag en uur kiezen, per stuk straat het aantal passanten per uur op de kaart, met labels. Rekenkern: gedeeld blok `passanten` (ook in `winkelstraat_rekenrig.html`); marge: gedeeld blok `poisson` (uit telrapport). PapaParse, JSZip, Leaflet |
 | `simulatieronde.html` | De passantensimulatie, één ronde tot op de voetganger (v3.46; daarvoor als simkijker in `_archief/passantensim/`): tijd-wegdiagram, vakkentabel met de rekensom, en 200 tot 10.000 rondes als spreidingsdiagram, per drukteklasse. Draagt een kopie van `_archief/passantensim/sim_kern.js` en van het blok `PASSANTEN`; `functest_simulatieronde.js` bewaakt die kopieën en de ijkfactor, `kijkercheck.js --bijwerken` werkt ze bij. Geen bibliotheken |
@@ -139,6 +139,10 @@ Wat er van buiten wordt opgehaald:
   documentatiepagina's gebruiken sinds v3.3 de systeemletter.
 - **Kaarttegels**: OpenStreetMap, CARTO, PDOK. De CARTO-sleutel staat in drie
   bestanden: `telrapport.html`, `telplanning.html`, `telreconstructie.html`.
+  Sinds v3.69 tekent telrapport tegels van PDOK BRT-A grijs ook op een canvas,
+  voor het tabblad kaart van *lijst naar Excel*. Daarvoor laadt hij ze met
+  `crossOrigin='anonymous'`; zonder CORS-kop wordt het een witte kaart, met een
+  melding.
 - **Wegennet**: Overpass API, twee endpoints (overpass-api.de en
   private.coffee), met een gedeelde tegel-cache in IndexedDB.
 - **Straatnaam**: Nominatim, in de veld-apps.
@@ -159,6 +163,9 @@ verraden het gebied of de positie waar je telt.
 - **Schema**: elke wijziging aan kolommen of sleutels eerst langs KNIME. De
   specificatie in `zip_format_reference.html` wordt door een test tegen de
   exportcode bewaakt.
+- **Exports voor mensen** vallen daarbuiten: de GeoPackage en de lijst naar
+  Excel (`telrapport_lijst_<jjjjmmdd_uumm>.xlsx`) zijn om te lezen, niet om in
+  KNIME te laden. Hun kolommen mogen veranderen zonder schemaronde.
 - **Gedeelde code**: blokken die in meer bestanden voorkomen (o.a.
   `HIGHWAY_RE`, de Overpass-afhandeling, de tegel-cache, de segmentatie) moeten
   byte-identiek blijven. `valideer.py` controleert dat.

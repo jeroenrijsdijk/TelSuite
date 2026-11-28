@@ -807,6 +807,7 @@ figure{margin:1em 0}figure svg{display:block;width:100%;max-width:36em;height:au
 <section id="rapport-overzicht">
 <h3>Wat doet het telrapport?</h3>
 <p>Telrapport.html is de gecombineerde kaartvisualisatie voor alle teltypen. Sleep één of meerdere ZIP-bestanden tegelijk in het venster — ook gemengde types zijn mogelijk. Het app-type wordt automatisch herkend.</p>
+<p>Wat je eruit meeneemt, staat onder <em>Kaart</em>: de kaart als verzamel-ZIP (om later verder te gaan), als GeoPackage (voor QGIS), en voor parkeertellingen een <a href="#rapport-lijst">lijst naar Excel</a> met een tabel per straatblok en een kaart met de nummers. Bij een pocket-telling geeft het knopje A4 in de sessielijst één blad met kaartje en tabel.</p>
 </section>
 <hr>
 <section id="rapport-laden">
@@ -845,6 +846,7 @@ figure{margin:1em 0}figure svg{display:block;width:100%;max-width:36em;height:au
 <tr><td>3</td><td>Parkeerterrein (3 vlakken) bij Eikenweg</td><td></td><td></td><td></td><td>14</td><td>40</td><td>—</td><td>—</td></tr>
 </table>
 <ul>
+<li><strong>Volledige en gedeeltelijke tellingen door elkaar.</strong> Elke parkeertelling die aan staat doet mee, of ze nu de hele buurt dekt of maar een paar straten. Een meting heeft alleen getallen waar ze geteld heeft; waar ze niet kwam, staat <em>—</em>. Zo zet je een avondronde door de hele wijk naast een korte middagtelling van drie straten, en zie je meteen waar je wel en niet kunt vergelijken. Pocket en parkeertelling mogen ook door elkaar.</li>
 <li><strong>Het gebied</strong> is de polygoon die je met de knop <em>polygoon</em> tekent (klikken voor de hoeken, dubbelklik om te sluiten). Zonder polygoon is het wat je op de kaart ziet. Een straatblok doet mee als zijn midden in het gebied ligt, en dan heel, met alle tikken, ook die net buiten de rand (sinds v3.68). Zo hangen de aantallen niet af van waar je de rand precies trekt. Wil je weer het kaartbeeld: klik op <em>polygoon</em> en druk op Esc. Alleen de parkeertellingen die aan staan doen mee: pocket in de modus parkeren, en de parkeertelling. Een meting zonder iets in het gebied krijgt geen kolommen.</li>
 <li><strong>Een straatblok</strong> is een stuk straat (de naam uit OpenStreetMap) tussen twee kruisingen met een andere straat. Paden en inritten knippen niet. <em>eind</em> betekent dat de straat daar ophoudt of doodloopt. De lengte staat in meters.</li>
 <li><strong>Een meting</strong> is één telling, of tellingen op dezelfde dag die binnen een half uur op elkaar volgen: één ronde in meer ZIP's. De kop is de datum en het begin, <em>dd-mm-jjjj uu:mm</em>.</li>
@@ -853,6 +855,14 @@ figure{margin:1em 0}figure svg{display:block;width:100%;max-width:36em;height:au
 <li><strong>Een vakje</strong>: de aantallen als je er tikte; <em>bezocht, niet geteld</em> als je er liep zonder te tikken (dat kan van alles betekenen: geen plekken, of niet geteld); <em>—</em> als je er die meting niet was. Een blok waar geen enkele meting kwam, staat er niet in.</li>
 <li><strong>Parkeerterreinen</strong> (vlakken <code>amenity=parking</code> in OpenStreetMap) staan na de straten. Vlakken aan hetzelfde wegvak zijn één regel, genoemd naar de dichtstbijzijnde straat. Een strook langs de straat (<code>parking=street_side</code>) telt bij de straat. Wat nergens bij past, staat onderaan als <em>(niet ingedeeld)</em>.</li>
 </ul>
+<p><strong>Zo werk je:</strong></p>
+<ol>
+<li>Sleep de ZIP's van je parkeertellingen in telrapport: verschillende dagen en tijden, hele en halve rondes door elkaar.</li>
+<li>Zet in de sessielijst uit wat niet mee moet.</li>
+<li>Teken onder <em>Weergave</em> met <em>polygoon</em> het gebied, of schuif de kaart tot je wijk in beeld is.</li>
+<li>Klik onder <em>Kaart</em> op <strong>lijst naar Excel</strong>.</li>
+<li>Open het bestand. Tabblad <em>lijst</em> heeft de getallen, tabblad <em>kaart</em> laat zien welk nummer waar ligt. Reken in Excel zelf verder, bijvoorbeeld de bezetting: bezet ÷ (vrij + bezet).</li>
+</ol>
 <p>Zolang de knop bezig is, zegt hij wat hij doet en telt hij de seconden (<em>⏳ lijst: straatnamen ophalen… 4 s</em>); ondertussen staat hij uit. De straatnamen en de parkeervlakken komen met één vraag aan OpenStreetMap (Overpass). Lukt die niet, dan krijg je de lijst toch, met een melding: een dwarsstraat waarvan de naam niet in de tellingen staat, wordt <em>?</em>, of valt weg (dan is het blok langer), en terreinen staan niet apart. Probeer het dan later nog eens. Komt de ondergrond van PDOK niet binnen (of maar voor een deel, buiten Nederland), dan staat de kaart op wit, ook met een melding.</p>
 <p>Het bestand heet <code>telrapport_lijst_&lt;jjjjmmdd_uumm&gt;.xlsx</code> en wordt in je browser gemaakt; je tellingen gaan nergens heen. Alleen de vraag naar OpenStreetMap en de kaarttegels van PDOK gaan over het netwerk. Het is een lijst om te lezen en te rekenen, geen invoer voor een andere tool.</p>
 </section>
@@ -956,7 +966,7 @@ p/m·u = tikken ÷ ( segmentlengte_m × aanwezigheidstijd_uur )
 <hr>
 <section id="rapport-kaarten">
 <h3>Kaartopties (nieuw v2.2)</h3>
-<p>De sidebar heeft drie inklapbare groepen — <strong>Tonen</strong>, <strong>Weergave</strong> en <strong>Kaart</strong>. De <em>Kaart</em>-groep bevat de capaciteitscontouren-toggle en vier basemap-keuzes.</p>
+<p>De sidebar heeft drie inklapbare groepen — <strong>Tonen</strong>, <strong>Weergave</strong> en <strong>Kaart</strong>. In <em>Weergave</em> staan onder meer het tijdfilter en <em>polygoon</em>: teken een gebied, en je krijgt de tellingen erbinnen per telling en wegvak, en het gebied voor de <a href="#rapport-lijst">lijst naar Excel</a>. De <em>Kaart</em>-groep bevat de knoppen om te bewaren (verzamel-ZIP, GeoPackage, lijst naar Excel), de capaciteitscontouren-toggle en vier basemap-keuzes.</p>
 <table>
 <tr><td>OSM</td><td>OpenStreetMap — algemene context</td></tr>
 <tr><td>Positron</td><td>CartoDB Positron — bijna wit, ideaal als data-overlay achtergrond</td></tr>

@@ -27,7 +27,7 @@ Reconstruction is optional: it re-snaps the walked route onto the OSM road
 network, determines walking direction and places parking observations on the
 correct side of the street. The report tools read raw and reconstructed ZIPs
 alike. The ZIPs also load into QGIS or a KNIME pipeline, and the report exports
-a GeoPackage with a ready-made QGIS project.
+a GeoPackage with a ready-made QGIS project and an Excel list per street block.
 
 ## The tools
 
@@ -54,7 +54,7 @@ at it on a map. Each step has its own tool, and each tool is one HTML file.
 **Afterwards (desktop)**
 
 - `telreconstructie.html` — optional: put each tap of a walked count on the right street and side of the road, with walking direction, without changing the totals.
-- `telrapport.html` — drop in the ZIPs for a map of the counts per road segment, a day-by-hour week profile, a quality report per count and a GeoPackage export with a QGIS project. Built to stay quick with a few hundred counts and tens of thousands of road segments.
+- `telrapport.html` — drop in the ZIPs for a map of the counts per road segment, a day-by-hour week profile, a quality report per count, a GeoPackage export with a QGIS project, and for parking counts a list to Excel (free and occupied spaces per street block and per count, with a numbered map). Built to stay quick with a few hundred counts and tens of thousands of road segments.
 - `passanten.html` — pedestrians per hour in a shopping street, from walking counts: a map per weekday and hour with a margin, a week overview per street segment, and a day curve (an index per hour and day type, with weekday factors and margins) for all segments or the ones you pick. Exports the day curve and the underlying passages as CSV.
 - `telarchief.html` — all your counts on one map and in one table: where and when, what is a duplicate, which walked counts still lack a reconstruction. It can also sort your ZIPs into folders by kind, with a log of what moved.
 

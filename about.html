@@ -72,7 +72,7 @@ code,samp,kbd{font-family:ui-monospace,Consolas,monospace;font-size:.92em}code,s
 <ul>
 <li><strong>Count.</strong> Pick an app, press Start, tap what you see. GPS runs along and snaps your taps to the OpenStreetMap network. At the end you get one ZIP file. Don't unzip it.</li>
 <li><strong>Post-process.</strong> Drop that ZIP into the reconstruction. It looks at your whole route at once and puts every tap on the right street after all, with the side of the road and the walking direction. Your count itself does not change; only the positions get better.</li>
-<li><strong>View.</strong> Drop one or more ZIPs into Telrapport, the report tool: how busy each road section is, a day×hour weekly profile, filters on time and session. Once the map looks the way you want, save it as a collection ZIP and you can get back to it later in one step.</li>
+<li><strong>View.</strong> Drop one or more ZIPs into Telrapport, the report tool: how busy each road section is, a day×hour weekly profile, filters on time and session, and for parking a list per street block to Excel. Once the map looks the way you want, save it as a collection ZIP and you can get back to it later in one step.</li>
 </ul>
 <p>No installation, no account, no upload: everything runs in your own browser. Prefer GIS? The ZIPs load straight into QGIS, and Telrapport saves the map as a GeoPackage with a ready-made QGIS project.</p>
 <h2>How it works: three steps</h2>
@@ -107,6 +107,7 @@ code,samp,kbd{font-family:ui-monospace,Consolas,monospace;font-size:.92em}code,s
 <hr>
 <h3>Step 3: Present it in Telrapport</h3>
 <p>Drop one or more ZIPs into <strong>Telrapport</strong> for a combined map of the counts: how busy each road section is, a day×hour weekly profile that shows when it is busy week after week, intensity classes, and filters on time and type of session. This is where the first two steps lead: from loose fieldwork to one readable picture.</p>
+<p>For parking counts, Telrapport also makes a <strong>list for Excel</strong>: free and occupied spaces per street block (between two cross streets) and per car park, one pair of columns per count, with a map that shows each block with its row number. Full and partial rounds can be mixed; where a count did not go, there is a dash. Put a daytime and an evening count side by side and work out the occupancy yourself.</p>
 <p>Once the map looks the way you want (a few counts side by side, the right layers on, the right view) you save it as a <strong>collection ZIP</strong>. That is one file with all the counts inside, plus how the map looked. Drop it back into Telrapport later and you are back where you were in one step, including colours, visibility and zoom level. Corrections you made by hand come along. Do keep your own count ZIPs next to it: the collection is your working map, not your archive.</p>
 <img src="screenshot-telrapport.jpg" alt="Screenshot of a map in Telrapport" onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';">
 <p style="display:none">📷 · screenshot-telrapport.jpg · Put this file next to about.html</p>
