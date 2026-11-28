@@ -832,13 +832,13 @@ figure{margin:1em 0}figure svg{display:block;width:100%;max-width:36em;height:au
 <hr>
 <section id="rapport-lijst">
 <h3>Lijst naar Excel (sinds v3.67)</h3>
-<p>Onder <em>Kaart</em> staat <strong>lijst naar Excel (CSV)</strong>. Je krijgt de parkeertellingen in het kaartbeeld als tabel: per straatblok en per parkeerterrein de vrije en bezette plekken, per meting naast elkaar. Zo zet je bijvoorbeeld een dag- en een avondtelling van dezelfde wijk naast elkaar, en reken je in Excel zelf de bezetting uit.</p>
+<p>Onder <em>Kaart</em> staat <strong>lijst naar Excel (CSV)</strong>. Je krijgt de parkeertellingen in het gebied als tabel: per straatblok en per parkeerterrein de vrije en bezette plekken, per meting naast elkaar. Zo zet je bijvoorbeeld een dag- en een avondtelling van dezelfde wijk naast elkaar, en reken je in Excel zelf de bezetting uit.</p>
 <pre>straat;tussen;en;lengte_m;01-10 21:30 vrij;01-10 21:30 bezet;02-10 11:00 vrij;02-10 11:00 bezet
 Lindelaan;Beukenstraat;Eikenweg;80;2;31;7;26
 Lindelaan;Eikenweg;eind;140;bezocht, niet geteld;;3;12
 Parkeerterrein (3 vlakken) bij Eikenweg;;;;14;40;—;—</pre>
 <ul>
-<li><strong>Het gebied</strong> is wat je op de kaart ziet. Schuif en zoom tot je wijk in beeld is. Alleen de parkeertellingen die aan staan doen mee: pocket in de modus parkeren, en de parkeertelling.</li>
+<li><strong>Het gebied</strong> is de polygoon die je met de knop <em>polygoon</em> tekent (klikken voor de hoeken, dubbelklik om te sluiten). Zonder polygoon is het wat je op de kaart ziet. Een straatblok doet mee als zijn midden in het gebied ligt, en dan heel, met alle tikken, ook die net buiten de rand (sinds v3.68). Zo hangen de aantallen niet af van waar je de rand precies trekt. Wil je weer het kaartbeeld: klik op <em>polygoon</em> en druk op Esc. Alleen de parkeertellingen die aan staan doen mee: pocket in de modus parkeren, en de parkeertelling. Een meting zonder iets in het gebied krijgt geen kolommen.</li>
 <li><strong>Een straatblok</strong> is een stuk straat (de naam uit OpenStreetMap) tussen twee kruisingen met een andere straat. Paden en inritten knippen niet. <em>eind</em> betekent dat de straat daar ophoudt of doodloopt. De lengte staat in meters.</li>
 <li><strong>Een meting</strong> is één telling, of tellingen op dezelfde dag die binnen een half uur op elkaar volgen: één ronde in meer ZIP's. De kop is de dag en het begin, <em>dd-mm uu:mm</em>.</li>
 <li><strong>Vrij</strong> is <em>leeg</em>; <strong>bezet</strong> is al het andere (pocket <em>bezet</em>; parkeertelling <em>goed</em>, <em>fout</em> en <em>spec</em>).</li>
@@ -846,7 +846,7 @@ Parkeerterrein (3 vlakken) bij Eikenweg;;;;14;40;—;—</pre>
 <li><strong>Een vakje</strong>: de aantallen als je er tikte; <em>bezocht, niet geteld</em> als je er liep zonder te tikken (dat kan van alles betekenen: geen plekken, of niet geteld); <em>—</em> als je er die meting niet was. Een blok waar geen enkele meting kwam, staat er niet in.</li>
 <li><strong>Parkeerterreinen</strong> (vlakken <code>amenity=parking</code> in OpenStreetMap) staan na de straten. Vlakken aan hetzelfde wegvak zijn één regel, genoemd naar de dichtstbijzijnde straat. Een strook langs de straat (<code>parking=street_side</code>) telt bij de straat. Wat nergens bij past, staat onderaan als <em>(niet ingedeeld)</em>.</li>
 </ul>
-<p>De straatnamen en de parkeervlakken komen met één vraag aan OpenStreetMap (Overpass). Lukt die niet, dan krijg je de lijst toch, met een melding: een dwarsstraat waarvan de naam niet in de tellingen staat, wordt <em>?</em>, of valt weg (dan is het blok langer), en terreinen staan niet apart. Probeer het dan later nog eens.</p>
+<p>Zolang de knop bezig is, zegt hij wat hij doet en telt hij de seconden (<em>⏳ lijst: straatnamen ophalen… 4 s</em>); ondertussen staat hij uit. De straatnamen en de parkeervlakken komen met één vraag aan OpenStreetMap (Overpass). Lukt die niet, dan krijg je de lijst toch, met een melding: een dwarsstraat waarvan de naam niet in de tellingen staat, wordt <em>?</em>, of valt weg (dan is het blok langer), en terreinen staan niet apart. Probeer het dan later nog eens.</p>
 <p>Het bestand heet <code>telrapport_lijst_&lt;jjjjmmdd_uumm&gt;.csv</code>, met puntkomma's, zodat een Nederlandse Excel het met een dubbelklik goed opent. Het is een lijst om te lezen en te rekenen, geen invoer voor een andere tool.</p>
 </section>
 <hr>
