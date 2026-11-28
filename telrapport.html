@@ -102,6 +102,9 @@
   .dot-btn .dot { width: 8px; height: 8px; border-radius: 50%; opacity: 0.35; flex-shrink: 0; }
   .dot-btn.active { border-color: currentColor; }
   .dot-btn.active .dot { opacity: 1; }
+  .dot-btn.bezig .dot { animation: dotPuls 1s ease-in-out infinite alternate; }   /* v3.68: lijst naar Excel */
+  @keyframes dotPuls { from { opacity: 0.25; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .dot-btn.bezig .dot { animation: none; opacity: 1; } }
 
   .slider-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
   .slider-row label { font-size: 10px; color: var(--muted); white-space: nowrap;
@@ -640,7 +643,7 @@
         </div>
         <div class="toggle-row" style="margin-top:6px">
           <button class="dot-btn" id="export-lijst-btn" style="color:#fff;flex:1"
-            title="Parkeertellingen in het kaartbeeld als lijst voor Excel: per straatblok (tussen twee dwarsstraten) en per terrein de vrije en bezette plekken, per meting naast elkaar"
+            title="Parkeertellingen in de getekende polygoon (anders het kaartbeeld) als lijst voor Excel: per straatblok (tussen twee dwarsstraten) en per terrein de vrije en bezette plekken, per meting naast elkaar"
             onclick="lijstNaarExcel()">
             <span class="dot" style="background:#7fb069;border:1px solid #888"></span>lijst naar Excel (CSV)</button>
         </div>
@@ -7121,6 +7124,11 @@ const reconFilterCb=document.getElementById('recon-filter-cb');
      (straat of toegangsweg, binnen 25 m) zijn één groep.
    - plaats(tik, …): blok, terrein of niet ingedeeld (de regels van 20 nov).
    - tabel(invoer) en csv(tabel): de lijst, en het bestand voor Excel (BOM, ;).
+     v3.68: met invoer.gebied(lat, lon) alleen de blokken met hun midden in het
+     gebied (Jay: "je hoeft ook alleen maar de wegvakken binnen het polygon in de
+     csv te rapporteren"), heel, met al hun tikken; een terrein als het midden van
+     zijn vlakken erin ligt; niet ingedeeld alleen de tikken erin. Een meting
+     zonder iets in de lijst krijgt geen kolommen.
    Coördinaten zijn [lat, lon]; een vlak is een ring van [lon, lat] (GeoJSON). */
 var LIJST = (function () {
   var AUTO = { primary: 1, secondary: 1, tertiary: 1, unclassified: 1, residential: 1, living_street: 1,
@@ -7249,6 +7257,21 @@ var LIJST = (function () {
     };
   }
 
+  function midden(lijnen) {   // het punt halverwege een of meer lijnen
+    var L = 0;
+    lijnen.forEach(function (g) { var c = cum(g); L += c[c.length - 1]; });
+    var rest = L / 2;
+    for (var j = 0; j < lijnen.length; j++) {
+      var g = lijnen[j];
+      for (var i = 1; i < g.length; i++) {
+        var d = m(g[i - 1], g[i]);
+        if (rest <= d) { var f = d ? rest / d : 0; return [g[i - 1][0] + f * (g[i][0] - g[i - 1][0]), g[i - 1][1] + f * (g[i][1] - g[i - 1][1])]; }
+        rest -= d;
+      }
+    }
+    var z = lijnen[lijnen.length - 1]; return z[z.length - 1];
+  }
+
   function sec(h) { var p = String(h || '0:0:0').split(':'); return (+p[0] || 0) * 3600 + (+p[1] || 0) * 60 + (+p[2] || 0); }
   function metingen(tellingen) {
     var t = tellingen.slice().sort(function (a, b) { return (a.datum + a.start) < (b.datum + b.start) ? -1 : 1; });
@@ -7363,13 +7386,13 @@ var LIJST = (function () {
   function tabel(inv) {
     var B = blokken(inv.wegen, inv.namen), V = terreinen(inv.vlakken, inv.wegen, inv.namen, B);
     var kop = ['straat', 'tussen', 'en', 'lengte_m'];
-    var tel = [], gel = [];
+    var tel = [], gel = [], gb = inv.gebied;
     inv.metingen.forEach(function (mt) {
-      kop.push(mt.kop + ' vrij', mt.kop + ' bezet');
       var t = {}, g = {}, alle = [];
       mt.sids.forEach(function (s) { alle = alle.concat(inv.tikken[s] || []); });
       ontdubbel(alle).forEach(function (r) {
         var k = plaats(r, inv.wegen, inv.namen, B, V);
+        if (gb && k.charAt(0) === 'Z' && !gb(r.lat, r.lon)) return;
         (t[k] = t[k] || [0, 0])[r.type === 'leeg' ? 0 : 1]++;
       });
       mt.sids.forEach(function (s) {
@@ -7377,11 +7400,27 @@ var LIJST = (function () {
       });
       tel.push(t); gel.push(g);
     });
+    // v3.68: alleen wat in het gebied ligt; dan de metingen die daar iets hebben
+    var mee = {};
+    B.blokken.forEach(function (b) { var p = midden(B.lijn(b)); if (!gb || gb(p[0], p[1])) mee['B:' + b.id] = 1; });
+    V.groepen.forEach(function (gr) {
+      var la = 0, lo = 0, n = 0;
+      gr.vlakken.forEach(function (vl) { vl.ring.slice(1).forEach(function (q) { lo += q[0]; la += q[1]; n++; }); });
+      if (!gb || (n && gb(la / n, lo / n))) mee['T:' + gr.sleutel] = 1;
+    });
+    tel.forEach(function (t) { Object.keys(t).forEach(function (k) { if (k.charAt(0) === 'Z') mee[k] = 1; }); });
+    var houd = [];
+    tel.forEach(function (t, i) {
+      if (Object.keys(t).some(function (k) { return mee[k]; }) || Object.keys(gel[i]).some(function (k) { return mee[k]; })) houd.push(i);
+    });
+    tel = houd.map(function (i) { return tel[i]; }); gel = houd.map(function (i) { return gel[i]; });
+    houd.forEach(function (i) { kop.push(inv.metingen[i].kop + ' vrij', inv.metingen[i].kop + ' bezet'); });
     var rijen = [];
     B.blokken.slice().sort(function (a, b) {
       return (a.straat + '\u0000' + a.tussen + '\u0000' + a.en) < (b.straat + '\u0000' + b.tussen + '\u0000' + b.en) ? -1 : 1;
     }).forEach(function (b) {
       var k = 'B:' + b.id;
+      if (!mee[k]) return;
       if (!tel.some(function (t) { return t[k]; }) && !gel.some(function (g) { return g[k]; })) return;
       var cel = [];
       tel.forEach(function (t, i) { cel = cel.concat(t[k] ? t[k] : gel[i][k] ? [GELOPEN, ''] : [NIET, NIET]); });
@@ -7389,6 +7428,7 @@ var LIJST = (function () {
     });
     V.groepen.forEach(function (g) {
       var k = 'T:' + g.sleutel;
+      if (!mee[k]) return;
       if (!tel.some(function (t) { return t[k]; })) return;
       var cel = [];
       tel.forEach(function (t) { cel = cel.concat(t[k] || [NIET, NIET]); });
@@ -7439,6 +7479,22 @@ function lijstMidden(wid, seg, heel, n) {
   return eigen && eigen.geometry && eigen.geometry.length > 1 ? voor + lijstLengte(eigen.geometry) / 2
                                                               : (seg + 0.5) * lijstLengte(heel) / n;
 }
+// v3.68: het gebied is de getekende polygoon, anders het kaartbeeld. De tikken,
+// wegen en namen komen uit een ruimere rechthoek, zodat een blok met zijn midden
+// in het gebied heel meedoet, met zijn dwarsstraten.
+var LIJST_RUIM_TIK_M = 300, LIJST_RUIM_WEG_M = 800, LIJST_RUIM_OSM_M = 500;
+function lijstRuimer(b, meter) {
+  var dl = meter / 110574, dn = meter / (111320 * Math.cos(b.getCenter().lat * Math.PI / 180));
+  return L.latLngBounds([b.getSouth() - dl, b.getWest() - dn], [b.getNorth() + dl, b.getEast() + dn]);
+}
+function lijstGebied() {
+  if (polyShape && map.hasLayer(polyShape)) {
+    var ring = polyShape.getLatLngs()[0].map(function (q) { return [q.lat, q.lng]; });
+    return { soort: 'polygoon', bounds: polyShape.getBounds(), in: function (la, lo) { return pointInPolygon(la, lo, ring); } };
+  }
+  var b = map.getBounds();
+  return { soort: 'kaartbeeld', bounds: b, in: function (la, lo) { return b.contains([la, lo]); } };
+}
 function lijstInvoer(bounds) {
   var tellingen = [], tikken = {}, gelopen = {}, namen = {}, hw = {}, wegen = {}, aantal = {};
   Object.keys(wayData).forEach(function (k) {
@@ -7447,6 +7503,7 @@ function lijstInvoer(bounds) {
     if (wd.highway && !hw[wd.wayId]) hw[wd.wayId] = wd.highway;
     if (wd.osmName && wd.osmName !== '\u2014' && !namen[wd.wayId]) namen[wd.wayId] = wd.osmName;
   });
+  var tikRuim = lijstRuimer(bounds, LIJST_RUIM_TIK_M);
   Object.keys(sessions).filter(lijstIsParkeren).forEach(function (sid) {
     var sm = sessions[sid].meta || {};
     var rij = (telData[sid] || []).map(function (r) {
@@ -7456,7 +7513,7 @@ function lijstInvoer(bounds) {
       return { sid: sid, t: String(r.t || r.tijdstip || ''), type: r.type, lat: la, lon: lo,
                glat: parseFloat(r.glat !== undefined ? r.glat : r.lat), glon: parseFloat(r.glon !== undefined ? r.glon : r.lon),
                wid: String(r.osm_way_id || '') };
-    }).filter(function (r) { return isFinite(r.lat) && bounds.contains([r.lat, r.lon]); });
+    }).filter(function (r) { return isFinite(r.lat) && tikRuim.contains([r.lat, r.lon]); });
     if (!rij.length) return;
     tikken[sid] = rij;
     var datum = (sm.datum || String(sm.start_tijd || '').slice(0, 10)).trim();
@@ -7471,7 +7528,7 @@ function lijstInvoer(bounds) {
     });
   });
   if (!tellingen.length) return null;
-  var ruim = bounds.pad(0.5);
+  var ruim = lijstRuimer(bounds, LIJST_RUIM_WEG_M);
   Object.keys(aantal).forEach(function (w) {
     var g = heleWeg(w);   // fiets en auto: wegGeometrie; pocket: de stukken aan elkaar
     if (g && g.length > 1 && g.some(function (p) { return ruim.contains(p); })) wegen[w] = { g: g, hw: hw[w] || '' };
@@ -7480,17 +7537,46 @@ function lijstInvoer(bounds) {
 }
 // De namen van de dwarsstraten en de parkeervlakken: één vraag voor het kaartbeeld
 function lijstOsm(bounds, voortgang) {
-  var b = bounds.pad(0.2), bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (x) { return x.toFixed(6); }).join(',');
+  var b = lijstRuimer(bounds, LIJST_RUIM_OSM_M), bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (x) { return x.toFixed(6); }).join(',');
   var q = '[out:json][timeout:25][maxsize:67108864];(way["highway"]["name"](' + bb + ');way["amenity"="parking"](' + bb + '););out tags geom;';
   return new Promise(function (res) { overpassFetch(q, function (d) { res(d); }, function () { res(null); }, voortgang); });
 }
+// v3.68: de knop laat zien dat hij bezig is (Jay: "tussen het klikken op de knop
+// maak excel en het ophalen van het netwerk blijft het te lang stil"). Meteen na
+// de klik een tekst, en zolang hij werkt een klok die elke seconde verder telt,
+// ook als Overpass lang op zich laat wachten. Ondertussen staat de knop uit.
+function lijstBezig(knop) {
+  var tekst = knop ? knop.lastChild.textContent : '', wat = '', t0 = Date.now();
+  function toon() {
+    if (!knop) return;
+    var s = Math.floor((Date.now() - t0) / 1000);
+    knop.lastChild.textContent = '\u23f3 lijst: ' + wat + '\u2026' + (s >= 1 ? ' ' + s + ' s' : '');
+  }
+  var klok = setInterval(toon, 1000);
+  if (knop) { knop.disabled = true; knop.style.cursor = 'progress'; knop.classList.add('bezig'); }
+  return {
+    zet: function (w) { wat = w; toon(); },
+    klaar: function () {
+      clearInterval(klok);
+      if (knop) { knop.lastChild.textContent = tekst; knop.disabled = false; knop.style.cursor = ''; knop.classList.remove('bezig'); }
+    }
+  };
+}
+// Even de browser laten tekenen, zodat een nieuwe tekst ook echt te zien is
+function lijstAdem() { return new Promise(function (r) { requestAnimationFrame(function () { setTimeout(r, 0); }); }); }
 async function lijstNaarExcel() {
-  var bounds = map.getBounds(), inv = lijstInvoer(bounds);
-  if (!inv) { alert('Er staat geen parkeertelling met tikken in het kaartbeeld. Zet een parkeertelling aan, of schuif de kaart.'); return; }
-  var knop = document.getElementById('export-lijst-btn'), tekst = knop ? knop.lastChild.textContent : '';
-  if (knop) knop.lastChild.textContent = 'lijst: straatnamen ophalen\u2026';
+  var knop = document.getElementById('export-lijst-btn');
+  if (knop && knop.disabled) return;
+  var bezig = lijstBezig(knop);
   try {
-    var osm = await lijstOsm(bounds, function (s) { if (knop) knop.lastChild.textContent = 'lijst: ' + s + '\u2026'; }), vlakken = [];
+    bezig.zet('tellingen verzamelen');
+    await lijstAdem();
+    var gebied = lijstGebied(), bounds = gebied.bounds, inv = lijstInvoer(bounds);
+    if (!inv) { alert('Er staat geen parkeertelling met tikken in ' + (gebied.soort === 'polygoon' ? 'de polygoon' : 'het kaartbeeld')
+                      + '. Zet een parkeertelling aan, of ' + (gebied.soort === 'polygoon' ? 'teken een andere polygoon.' : 'schuif de kaart.')); return; }
+    bezig.zet('straatnamen ophalen');
+    await lijstAdem();
+    var osm = await lijstOsm(bounds, function (s) { bezig.zet('straatnamen: ' + s); }), vlakken = [];
     if (osm) (osm.elements || []).forEach(function (el) {
       if (el.type !== 'way' || !el.geometry || el.geometry.length < 2) return;
       var tg = el.tags || {}, id = String(el.id);
@@ -7503,11 +7589,11 @@ async function lijstNaarExcel() {
         if (!inv.wegen[id]) inv.wegen[id] = { g: el.geometry.map(function (p) { return [p.lat, p.lon]; }), hw: tg.highway };
       }
     });
-    if (knop) knop.lastChild.textContent = 'lijst: rekenen\u2026';
-    await new Promise(function (r) { setTimeout(r, 30); });
+    bezig.zet('rekenen');
+    await lijstAdem();
     var T = LIJST.tabel({ metingen: LIJST.metingen(inv.tellingen), tikken: inv.tikken, gelopen: inv.gelopen,
-                          wegen: inv.wegen, namen: inv.namen, vlakken: vlakken });
-    if (!T.rijen.length) { alert('Geen straatblok of terrein met tikken in het kaartbeeld.'); return; }
+                          wegen: inv.wegen, namen: inv.namen, vlakken: vlakken, gebied: gebied.in });
+    if (!T.rijen.length) { alert('Geen straatblok of terrein met tikken in ' + (gebied.soort === 'polygoon' ? 'de polygoon.' : 'het kaartbeeld.')); return; }
     var nu = new Date(), p = function (x) { return (x < 10 ? '0' : '') + x; };
     var naam = 'telrapport_lijst_' + nu.getFullYear() + p(nu.getMonth() + 1) + p(nu.getDate()) + '_' + p(nu.getHours()) + p(nu.getMinutes()) + '.csv';
     var url = URL.createObjectURL(new Blob([LIJST.csv(T)], { type: 'text/csv;charset=utf-8' }));
@@ -7520,7 +7606,7 @@ async function lijstNaarExcel() {
                     + 'en parkeerterreinen staan niet apart (hun plekken tellen bij de straat waar ze aan gesnapt zijn, of onder "niet ingedeeld"). '
                     + 'Probeer het later nog eens.');
   } finally {
-    if (knop) knop.lastChild.textContent = tekst;
+    bezig.klaar();
   }
 }
 
