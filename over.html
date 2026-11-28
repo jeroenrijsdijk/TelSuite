@@ -71,7 +71,7 @@ code,samp,kbd{font-family:ui-monospace,Consolas,monospace;font-size:.92em}code,s
 <ul>
 <li><strong>Tellen.</strong> Kies een app, druk op start, tik wat je ziet. GPS loopt mee en snapt je tikken op het OpenStreetMap-netwerk. Aan het eind krijg je één ZIP-bestand. Niet uitpakken.</li>
 <li><strong>Nabewerken.</strong> Sleep die ZIP in de reconstructie. Die kijkt naar je hele route in één keer en zet elke tik alsnog op de juiste straat, met de kant van de weg en de looprichting erbij. Je telling zelf verandert niet — alleen de plaatsbepaling wordt beter.</li>
-<li><strong>Bekijken.</strong> Sleep één of meerdere ZIP's in Telrapport: drukte per wegvak, een dag×uur-weekprofiel, filters op tijd en sessie. Staat de kaart zoals je 'm wilt, bewaar 'm dan als verzamel-ZIP en je bent er later in één handeling weer.</li>
+<li><strong>Bekijken.</strong> Sleep één of meerdere ZIP's in Telrapport: drukte per wegvak, een dag×uur-weekprofiel, filters op tijd en sessie, en voor parkeren een lijst per straatblok naar Excel. Staat de kaart zoals je 'm wilt, bewaar 'm dan als verzamel-ZIP en je bent er later in één handeling weer.</li>
 </ul>
 <p>Geen installatie, geen account, geen upload — alles draait in je eigen browser. Liever GIS? De ZIP's gaan rechtstreeks in QGIS, en Telrapport bewaart de kaart als GeoPackage met een kant-en-klaar QGIS-project.</p>
 <h2>De werkwijze — drie stappen</h2>
@@ -106,6 +106,7 @@ code,samp,kbd{font-family:ui-monospace,Consolas,monospace;font-size:.92em}code,s
 <hr>
 <h3>Stap 3 — Presentatie in Telrapport</h3>
 <p>Sleep één of meerdere ZIP's in <strong>Telrapport</strong> voor een gecombineerde kaartvisualisatie van de tellingen: drukte per wegvak, een dag×uur-weekprofiel dat laat zien wanneer het structureel druk is, intensiteitsklassen, en filters op tijd en sessie-soort. Precies waar de eerdere twee stappen naartoe werken — van los veldwerk naar één leesbaar beeld van de drukte.</p>
+<p>Voor parkeertellingen maakt Telrapport ook een <strong>lijst naar Excel</strong>: per straatblok (tussen twee dwarsstraten) en per parkeerterrein de vrije en bezette plekken, per meting naast elkaar, met een kaart waarop elk blok het nummer van zijn regel heeft. Hele en halve rondes mogen door elkaar; waar een telling niet kwam, staat een streepje. Zo zet je een dag- en een avondtelling naast elkaar en reken je zelf de bezetting uit.</p>
 <p>Heb je een kaart staan zoals je 'm hebben wilt — een paar tellingen naast elkaar, de juiste lagen aan, het juiste kaartbeeld — dan bewaar je die als <strong>verzamel-ZIP</strong>. Eén bestand met alle tellingen erin, plus hoe de kaart erbij stond. Sleep het later terug in Telrapport en je bent in één handeling weer waar je was, inclusief kleuren, zichtbaarheid en zoomniveau. Correcties die je met de hand hebt gemaakt gaan mee. Bewaar je eigen tel-ZIP's er wel gewoon naast: de verzameling is je werkkaart, niet je archief.</p>
 <img src="screenshot-telrapport.jpg" alt="Screenshot van een kaartvisualisatie in telrapport" onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';">
 <p style="display:none">📷 · screenshot-telrapport.jpg · Plaats dit bestand naast over.html</p>
