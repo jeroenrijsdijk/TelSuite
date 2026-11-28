@@ -31,6 +31,15 @@ sorteert en uitrekent.
 | B | kopiëren naar het klembord | later eventueel ernaast |
 | C | echt .xlsx (SheetJS) | nee: nieuwe bibliotheek |
 
+*v3.69:* Jay wilde de regels genummerd, de nummers op een kaart, en "een excel
+[...] met dat plaatje erin"; "csv vervalt. ondergrond grijs. alle wegvakken 1
+kleur maar wel herkenbaar als los wegvak, dus met een stip ertussen". Gekozen:
+een eigen .xlsx-schrijver op JSZip (die telrapport al laadt), geen SheetJS of
+ExcelJS. Twee tabbladen: *lijst* (kolom `nr`, vette vaste kop, filter) en
+*kaart* (een canvas op PDOK BRT-A grijs met de blokken in één kleur, een stip op
+elk blokeinde, de terreinen als vlak en de nummers). De kop van een meting krijgt
+het jaar: `dd-mm-jjjj uu:mm`.
+
 ## De lijst (besloten)
 
 ```
@@ -92,6 +101,8 @@ Parkeerterrein (3 vlakken) bij Eikenweg;;;;14;40;—;—
   winst is klein. Kan later.
 
 ## Bestand
+
+*Sinds v3.69 `telrapport_lijst_<jjjjmmdd_uumm>.xlsx`; de CSV hieronder is vervallen.*
 
 `telrapport_lijst_<jjjjmmdd_uumm>.csv`: puntkomma, UTF-8 **met BOM**. Een
 Nederlandse Excel heeft de BOM nodig voor "—" en letters met accent. Dit is een
