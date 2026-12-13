@@ -1,4 +1,5 @@
-// v3.72 — Telreconstructie: weging naar tijd (test, ?weging=tijd).
+// v3.72 — Telreconstructie: weging naar tijd (in v3.72 een test achter ?weging=tijd,
+// sinds v3.73 standaard: "maak de testversie maar default").
 // Jay bij hto: "Hier gaat de telreconstructie de fout in". Nagebouwd: een voetpad
 // (oost-west) dat bij een knoop overgaat in een passage, en een schuine straat door
 // diezelfde knoop. De GPS loopt 8 m ten noorden van het voetpad (bij hto 6 m), en kruist
@@ -7,9 +8,9 @@
 const fs = require('fs'), vm = require('vm');
 const html = fs.readFileSync('telreconstructie.html', 'utf8');
 const knip = (a, z) => { const i = html.indexOf(a), j = html.indexOf(z, i); if (i < 0 || j < 0) throw 'blok niet gevonden: ' + a; return html.slice(i, j + z.length); };
-const ctx = { location: { search: '' } }; vm.createContext(ctx);
+const ctx = {}; vm.createContext(ctx);
 vm.runInContext(knip('var MATCHER = (function', '})();') + '\n' +
-  knip('var WEGING_TIJD =', '/* ── einde weging naar tijd ── */') + '\nthis.M = MATCHER; this.weeg = wegNaarTijd; this.TAU = WEGING_TAU_S; this.MIN = WEGING_MIN; this.AAN = WEGING_TIJD;', ctx);
+  knip('var WEGING_TAU_S', '/* ── einde weging naar tijd ── */') + '\nthis.M = MATCHER; this.weeg = wegNaarTijd; this.TAU = WEGING_TAU_S; this.MIN = WEGING_MIN;', ctx);
 let ok = 0, fout = 0;
 const eis = (naam, v, x) => { if (v) { ok++; console.log('  OK   ' + naam); } else { fout++; console.log('  FOUT ' + naam + (x === undefined ? '' : ' -> ' + JSON.stringify(x).slice(0, 400))); } };
 
@@ -34,14 +35,15 @@ const tik = [[-5.2, 8.1, 27.5], [-4.9, 8.0, 28.0], [-4.6, 8.1, 28.6], [-4.3, 8.2
 const kopie = () => gps.concat(tik).map(e => Object.assign({}, e)).sort((a, b) => a.t - b.t || (a.kind === 'gps' ? -1 : 1));
 const tikWegen = (ev, m) => ev.map((e, i) => e.kind === 'tap' ? m[i] && m[i].wayId : null).filter(x => x !== null);
 
-console.log('== Zonder weging (de standaard) ==');
+console.log('== Zonder weging (zoals tot v3.72) ==');
 const ev0 = kopie(), m0 = ctx.M.matchTrajectory(net, adj, ev0, seg);
-eis('zonder ?weging=tijd staat de test uit', ctx.AAN === false);
+eis('de reconstructie weegt altijd (v3.73): wegNaarTijd staat vóór de Viterbi, zonder voorwaarde',
+  /\n  wegNaarTijd\(events, MATCHER\.CONST\.SIG_MIN\);/.test(html) && !/WEGING_TIJD/.test(html));
 eis('de fout van hto nagebouwd: de vier tikken op de schuine straat', tikWegen(ev0, m0).every(w => w === 'schuin'), tikWegen(ev0, m0));
 eis('alleen GPS gaat wel goed: pad, dan passage, nooit de schuine straat',
   !ctx.M.matchTrajectory(net, adj, gps.map(e => Object.assign({}, e)), seg).some(m => m && m.wayId === 'schuin'));
 
-console.log('\n== Met weging naar tijd ==');
+console.log('\n== Met weging naar tijd (de standaard) ==');
 const ev1 = ctx.weeg(kopie(), ctx.M.CONST.SIG_MIN), m1 = ctx.M.matchTrajectory(net, adj, ev1, seg);
 eis('de tikken op het pad of de passage, niet op de schuine straat', tikWegen(ev1, m1).every(w => w === 'pad' || w === 'pas'), tikWegen(ev1, m1));
 eis('de hele route zonder de schuine straat', !m1.some(m => m && m.wayId === 'schuin'), m1.map(m => m && m.wayId));
@@ -53,12 +55,6 @@ eis('een tik tussen twee tikken een halve seconde uit elkaar: het minimum ' + ct
 eis('daartussen naar verhouding: (0,5 + 3) / 2 / ' + ctx.TAU + ' s', Math.abs(g[4].w - 1.75 / ctx.TAU) < 1e-9, g[4]);
 eis('het eerste en laatste punt nemen de afstand tot hun ene buur', g[0].w === 1 && g[5].w === 1, [g[0].w, g[5].w]);
 eis('vier tikken binnen 2 s wegen samen ongeveer één punt', (() => { const s = ev1.filter(e => e.kind === 'tap').reduce((a, e) => a + e.w, 0); return s > 0.7 && s < 1.6; })(), ev1.filter(e => e.kind === 'tap').map(e => e.w));
-
-const ctx2 = { location: { search: '?handoff=1&weging=tijd' } }; vm.createContext(ctx2);
-vm.runInContext(knip('var WEGING_TIJD =', 'var WEGING_TAU_S') + '\nthis.AAN = WEGING_TIJD;', ctx2);
-const ctx3 = { location: { search: '?weging=tijdelijk' } }; vm.createContext(ctx3);
-vm.runInContext(knip('var WEGING_TIJD =', 'var WEGING_TAU_S') + '\nthis.AAN = WEGING_TIJD;', ctx3);
-eis('aan met ?weging=tijd, ook naast andere parameters; niet met iets anders', ctx2.AAN === true && ctx3.AAN === false);
 
 console.log('\n' + (fout ? ok + ' ok, ' + fout + ' FOUT' : 'ALLE ' + ok + ' TESTS OK'));
 process.exit(fout ? 1 : 0);

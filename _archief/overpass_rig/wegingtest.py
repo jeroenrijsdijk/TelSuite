@@ -1,17 +1,14 @@
 #!/usr/bin/env python3
-"""v3.72 wegingtest — telreconstructie, de testversie "weging naar tijd".
+"""v3.72 wegingtest — telreconstructie, "weging naar tijd".
 
-Jay: "zou je keuze 1 kunnen bouwen in een aparte versie, zodat ik eerst kan
-testen? Als het goed is, promoveren we de nieuwe versie tot standaard". De
-testversie staat aan met ?weging=tijd achter de link; het rekenwerk zelf test
-functest_weging.js.
+In v3.72 een test achter ?weging=tijd. Jay daarna: "maak de testversie maar
+default. Het origineel hoef je niet te bewaren". Sinds v3.73 dus altijd; het
+rekenwerk zelf test functest_weging.js.
 
   A. Een parkeertelling maken (nagebootste GPS, nep-wegennet).
-  B. telreconstructie.html?weging=tijd: de melding "Testversie" met een link naar
-     de gewone versie; in de stappen "weging naar tijd (test)"; de gewichten op
-     de metingen; in _reconstructie_log.csv de matcher met WEGING=tijd.
-  C. telreconstructie.html zonder: geen melding, geen gewichten, de matcher
-     zoals in v3.45; de reconstructieversie v3.72.
+  B. telreconstructie.html: de gewichten op de metingen, in de log de matcher met
+     WEGING=tijd, versie v3.73, geen testmelding meer.
+  C. Een oude link met ?weging=tijd werkt nog en geeft hetzelfde.
 
 Hulp (server, CDN-omleiding, nep-Overpass) komt uit hersteltest.py ernaast.
 Draaien vanuit de suite-root:  python3 _archief/overpass_rig/wegingtest.py
@@ -46,8 +43,7 @@ def reconstrueer(b, veld, achter):
     pg.wait_for_function("S.taps && S.taps.length === 12 && S.taps.every(t => t.status)", timeout=30000)
     pg.wait_for_timeout(500)
     uit = pg.evaluate("""() => ({
-      melding: !document.getElementById('weging-test').classList.contains('hide'),
-      link: (document.querySelector('#weging-test a') || {}).getAttribute ? document.querySelector('#weging-test a').getAttribute('href') : null,
+      melding: !!document.getElementById('weging-test') || /Testversie/.test(document.body.innerText),
       stappen: document.getElementById('stapblok').innerText,
       gewichten: S.reconEvents.filter(e => e.w !== undefined).map(e => e.w),
       versie: RECON_VERSIE })""")
@@ -75,22 +71,20 @@ with sync_playwright() as p:
     ctx.close()
     eis('parkeertelling gemaakt', veld.endswith('.zip'))
 
-    print('\n== B. ?weging=tijd ==')
-    t = reconstrueer(b, veld, '?weging=tijd')
-    eis('de melding "Testversie: weging naar tijd", met een link naar de gewone versie',
-        t['melding'] and t['link'] == 'telreconstructie.html', (t['melding'], t['link']))
-    eis('in de stappen: "weging naar tijd (test)"', 'weging naar tijd (test)' in t['stappen'], t['stappen'][-300:])
-    eis('elke meting een gewicht tussen 0,2 en 1', t['gewichten'] and all(0.2 <= w <= 1 for w in t['gewichten']), t['gewichten'][:20])
-    eis('de log: matcher met WEGING=tijd TAU=3 MIN=0.2', 'WEGING=tijd TAU=3 MIN=0.2' in t['log'], t['log'])
-    eis('geen fout', not t['fouten'], t['fouten'])
-
-    print('\n== C. De gewone versie ==')
+    print('\n== B. De reconstructie weegt naar tijd ==')
     g = reconstrueer(b, veld, '')
-    eis('geen melding, geen gewichten', not g['melding'] and not g['gewichten'], (g['melding'], len(g['gewichten'])))
-    eis('de log: de matcher zoals in v3.45, zonder WEGING',
-        'matcher;Viterbi SR=40 HOP1=4 HOP2=12 GAMMA=0.02 BETA=2\n' in g['log'] and 'WEGING' not in g['log'], g['log'])
-    eis('reconstructieversie v3.72, in de log en in de pagina', g['versie'] == 'v3.72' and 'reconstructie_versie;v3.72' in g['log'], g['versie'])
+    eis('elke meting een gewicht tussen 0,2 en 1, ook een paar onder 1 (snelle tikken)',
+        g['gewichten'] and all(0.2 <= w <= 1 for w in g['gewichten']) and any(w < 1 for w in g['gewichten']), g['gewichten'][:20])
+    eis('de log: matcher met WEGING=tijd TAU=3 MIN=0.2',
+        'matcher;Viterbi SR=40 HOP1=4 HOP2=12 GAMMA=0.02 BETA=2 WEGING=tijd TAU=3 MIN=0.2\n' in g['log'], g['log'])
+    eis('reconstructieversie v3.73, in de log en in de pagina', g['versie'] == 'v3.73' and 'reconstructie_versie;v3.73' in g['log'], g['versie'])
+    eis('geen testmelding meer, en geen "(test)" in de stappen', not g['melding'] and '(test)' not in g['stappen'], g['stappen'][-200:])
     eis('geen fout', not g['fouten'], g['fouten'])
+
+    print('\n== C. Een oude link met ?weging=tijd ==')
+    t = reconstrueer(b, veld, '?weging=tijd')
+    eis('werkt nog, met dezelfde gewichten en dezelfde log', t['gewichten'] == g['gewichten'] and t['log'] == g['log'], (len(t['gewichten']), len(g['gewichten'])))
+    eis('geen fout', not t['fouten'], t['fouten'])
     b.close()
 
 print('\n' + ('ALLE %d TESTS OK' % ok if fout == 0 else '%d ok, %d FOUT' % (ok, fout)))

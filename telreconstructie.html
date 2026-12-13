@@ -63,7 +63,6 @@ button.ghost{background:var(--paper);color:var(--ink);border:1px solid var(--lin
 <header>
   <h1>Telreconstructie</h1>
   <div class="sub">Zet elke tik achteraf op de goede straat en aan de goede kant, met je hele route erbij.</div>
-  <div class="sub hide" id="weging-test" style="color:#b45309;font-weight:600">Testversie: weging naar tijd (v3.72). Snel achter elkaar tikken telt niet meer zwaarder voor de plaats. <a href="telreconstructie.html">Naar de gewone versie</a></div>
 </header>
 <main>
   <div id="panel">
@@ -754,8 +753,8 @@ function ovpBackoffMs(n) { return Math.min(500 * Math.pow(2, Math.max(0, n - 1))
 // _reconstructie_log.csv. valideer.py dwingt af: verandert dit bestand in een
 // release, dan moet dit gelijk zijn aan die release. Vervangt de bevroren
 // stempels v2.24 (sessie) en v2.18 (log), die elkaar tegenspraken.
-var RECON_VERSIE = 'v3.72';
-/* ── weging naar tijd (v3.72, test) ───────────────────────────────────────────
+var RECON_VERSIE = 'v3.73';
+/* ── weging naar tijd (v3.72 test, sinds v3.73 standaard) ──────────────────────
    Jay bij hto: "Hier gaat de telreconstructie de fout in". Vier tikken binnen
    twee seconden telden als vier losse metingen; de GPS-fout van dat moment
    (6 m naast het voetpad, precies op een kruisende straat) woog zo vier keer.
@@ -765,10 +764,9 @@ var RECON_VERSIE = 'v3.72';
    reeks snelle tikken samen ongeveer als één. Uitgevoerd als een grotere
    onzekerheid: sigma / wortel(w), want de emissie is 0,5 (d / sigma)²; de matcher
    zelf blijft gelijk.
-   Jay: "zou je keuze 1 kunnen bouwen in een aparte versie, zodat ik eerst kan
-   testen? Als het goed is, promoveren we de nieuwe versie tot standaard". Dus
-   alleen met ?weging=tijd achter de link. Promoveren: WEGING_TIJD op true. */
-var WEGING_TIJD = /[?&]weging=tijd(?:&|$)/.test(location.search);
+   v3.72 was een testversie achter ?weging=tijd. Jay na het testen: "Een hele
+   mooie aanpassing"; "maak de testversie maar default. Het origineel hoef je niet
+   te bewaren, dat blijft de oude versie op github". */
 var WEGING_TAU_S = 3, WEGING_MIN = 0.2;
 function wegNaarTijd(events, sigMin) {   // events chronologisch; zet ev.w en ev.acc
   for (var i = 0; i < events.length; i++) {
@@ -785,11 +783,10 @@ function wegNaarTijd(events, sigMin) {   // events chronologisch; zet ev.w en ev
   return events;
 }
 /* ── einde weging naar tijd ── */
-if (WEGING_TIJD) document.getElementById('weging-test').classList.remove('hide');
 function matcherTekst() {   // voor _reconstructie_log.csv en de kaart
   return 'Viterbi SR=' + MATCHER.CONST.SR + ' HOP1=' + MATCHER.CONST.HOP1 + ' HOP2=' + MATCHER.CONST.HOP2 +
     ' GAMMA=' + MATCHER.CONST.GAMMA + ' BETA=' + MATCHER.CONST.BETA +
-    (WEGING_TIJD ? ' WEGING=tijd TAU=' + WEGING_TAU_S + ' MIN=' + WEGING_MIN : '');
+    ' WEGING=tijd TAU=' + WEGING_TAU_S + ' MIN=' + WEGING_MIN;
 }
 var OFFSET_M = 4;          // meters uit de wegas. zijde-offset: zelfde waarde in 5 bestanden, bewaakt door valideer.py
 var SNAP_MAX_M = 50;       // max afstand tik→way bij hersnap. Ruim, want tik-GPS valt
@@ -1473,7 +1470,7 @@ function reconstrueer() {
     events.push(ev); tapEvents.push(ev);
   });
   events.sort(function (a, b) { return a.t - b.t || (a.kind === 'gps' ? -1 : 1); });
-  if (WEGING_TIJD) wegNaarTijd(events, MATCHER.CONST.SIG_MIN);   // v3.72, test
+  wegNaarTijd(events, MATCHER.CONST.SIG_MIN);   // een meting telt naar de tijd die hij beslaat (v3.73)
 
   // Viterbi over de hele trajectorie, met de highway-voorkeur van dit teltype
   var matched = MATCHER.matchTrajectory(netMatch, adj, events, segCount, S.profiel.highwayCost);
@@ -1511,7 +1508,6 @@ function reconstrueer() {
   });
 
   var adjInfo = Object.keys(adj).length ? ' · topologie actief' : ' · zonder topologie (nog geen verse fetch)';
-  if (WEGING_TIJD) adjInfo += ' · weging naar tijd (test)';
   stap('snap', 'Gesnapt', 'done', gesnapt + '/' + tapEvents.length + ' op een way · ' + verschoven + ' verschoven t.o.v. veld' + adjInfo);
   stap('offset', 'Geplaatst', 'done', placed + ' met kant · ' + uncertain + ' onzeker · ' + ongesnapt + ' ongesnapt');
 
@@ -2232,8 +2228,7 @@ function kaartPng() {
       g.strokeStyle = '#b9b4aa'; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + 28, ly); g.stroke();
       g.fillText('wegennet', lx + 36, ly);
       g.textAlign = 'right'; g.fillStyle = '#8a867e'; g.font = '12px sans-serif';
-      g.fillText('wegennet \u00a9 OpenStreetMap-bijdragers  \u00b7  telonline.org / telreconstructie ' + RECON_VERSIE
-                 + (WEGING_TIJD ? ' \u00b7 test: weging naar tijd' : ''), W - 20, ly);
+      g.fillText('wegennet \u00a9 OpenStreetMap-bijdragers  \u00b7  telonline.org / telreconstructie ' + RECON_VERSIE, W - 20, ly);
       c.toBlob(function (b) { klaar(b); }, 'image/png');
     } catch (e) { klaar(null); }
   });
