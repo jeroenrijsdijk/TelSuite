@@ -1,0 +1,33 @@
+# telonline.org
+
+> Free browser tools for traffic counting and parking surveys: count cars, trucks, cyclists, pedestrians, parked vehicles and parking capacity on your phone, with GPS placing every tap on the OpenStreetMap road network, and process the counts into maps, hourly figures and Excel lists. No installation, no account; counts stay on the device. Made in the Netherlands; most app screens are in Dutch, the guides below are in English.
+
+The workflow is: count in the field (one ZIP file per count) → optionally reconstruct the route afterwards → report on a map. The ZIP files contain semicolon-separated CSV files for further processing in KNIME, QGIS or a spreadsheet.
+
+## Guides
+
+- [Parking occupancy survey](https://telonline.org/parking-survey.html): occupancy space by space per side of the street, capacity counts, occupancy rate, Excel list per street block
+- [Traffic counting](https://telonline.org/traffic-counting.html): manual counts per vehicle type and direction, from a fixed point or while walking a route
+- [Footfall counting in a shopping street](https://telonline.org/footfall-counting.html): pedestrians per hour per street section with the moving observer method (Wardrop and Charlesworth), calibrated by simulation
+- [Bike parking survey](https://telonline.org/bike-parking-survey.html): parked bicycles, mopeds, cargo bikes and abandoned bikes per side of the street
+- [About telonline.org](https://telonline.org/about.html): the whole workflow in three steps
+
+## Reference
+
+- [ZIP format reference](https://telonline.org/zip_format_reference.html): every file and column in the ZIP files, in English
+- [Privacy](https://telonline.org/privacy.html): what stays on the device and which services see what (Dutch and English)
+
+## Apps (screens mostly in Dutch)
+
+- [Stand still and count](https://telonline.org/traffic_counter.html): fixed-point traffic count
+- [Pocket](https://telonline.org/pocket_count.html): walking counts (simple, transect, shopping street, parking)
+- [Car parking](https://telonline.org/parkeertelling.html), [Bike parking](https://telonline.org/fietsparkeren.html), [Parking capacity](https://telonline.org/capaciteitstelling.html)
+- [Telplanning](https://telonline.org/telplanning.html): plan the streets, send the plan as a link
+- [Telreconstructie](https://telonline.org/telreconstructie.html): put every tap on the most likely street afterwards
+- [Telrapport](https://telonline.org/telrapport.html): map report, weekly profile, GeoPackage, Excel list
+- [Passanten](https://telonline.org/passanten.html): pedestrians per hour in a shopping street
+- [Archief](https://telonline.org/telarchief.html): all counts on a map, ZIPs sorted
+
+## Optional
+
+- [Manual (Dutch)](https://telonline.org/traffic_counter_help.html): the full manual

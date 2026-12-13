@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Parking occupancy survey app in your browser | telonline.org</title>
+<meta name="description" content="Count parked cars space by space on your phone: occupancy per side of the street on OpenStreetMap, with capacity counts and an Excel list per street block.">
+<link rel="canonical" href="https://telonline.org/parking-survey.html">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Parking occupancy survey app in your browser">
+<meta property="og:description" content="Count parked cars space by space on your phone: occupancy per side of the street on OpenStreetMap, with capacity counts and an Excel list per street block.">
+<meta property="og:url" content="https://telonline.org/parking-survey.html">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="telonline.org">
+
+<!-- Structured data (v3.74): an English guide page about the counting tools, with its FAQ -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://telonline.org/parking-survey.html",
+      "url": "https://telonline.org/parking-survey.html",
+      "name": "Parking occupancy survey app in your browser",
+      "description": "Count parked cars space by space on your phone: occupancy per side of the street on OpenStreetMap, with capacity counts and an Excel list per street block.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "telonline.org",
+        "url": "https://telonline.org/"
+      },
+      "about": {
+        "@type": "WebApplication",
+        "@id": "https://telonline.org/#app",
+        "name": "Telonline Verkeerstellingen",
+        "url": "https://telonline.org/",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Any (web browser)",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "EUR"
+        }
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do I count a whole neighbourhood?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Plan the streets in Telplanning, or simply walk them. Walk each street once and tap both sides; the app keeps left and right apart. Several people can count parts of the area: Telrapport combines the ZIPs, and the Excel list shows per street block which count covered it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I get the occupancy rate?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Count the capacity once with the capacity app, or use a count with both occupied and empty spaces. The Excel list from Telrapport gives free and occupied spaces per street block and per count, so the occupancy rate is one formula in Excel."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it free? Do I need an account?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, it is free, and there is no account. You open the page in your browser and start counting. There is nothing to install."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What do I need?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A phone with GPS and a recent browser: Chrome on Android or Safari on iPhone. A computer is handy afterwards for the report tools."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it work without mobile data?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Counting itself works offline: GPS does not need a connection and every tap is stored on the phone straight away. The road network has to come from the internet once. Open the area at home on wifi, for example with a planning link from Telplanning, and the app keeps the roads for the field."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where do my counts go?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "They stay on your phone until you save the ZIP file yourself. Nothing of the count goes to telonline.org; only an anonymous fingerprint of the file name, for the counter of counts on the front page. To show the map and the streets, the browser fetches map tiles and the road network from OpenStreetMap services for the area where you count, so those services see the area. More in the privacy statement."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "The app is in Dutch. Can I still use it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The screens are in Dutch for now, but there are only a few buttons. The table on this page gives the words you need. The data files use Dutch column names too; the ZIP format reference explains every column in English."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+/* ── kale stijl (v3.3): gewone HTML, systeemletter; kleur alleen waar die iets uitlegt ── */
+body{font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;max-width:46em;margin:2em auto;padding:0 1em;color:#222;background:#fff}
+h1,h2,h3,h4{line-height:1.25}h1{font-size:2.1em;margin:.8em 0 .6em;padding-bottom:.25em;border-bottom:4px solid #222}h2{font-size:1.55em;margin-top:2.8em;padding-bottom:.25em;border-bottom:3px solid #222}h4{margin-bottom:.3em}
+hr{border:0;border-top:1px solid #ddd;margin:2em 0}
+table{display:block;overflow-x:auto;border-collapse:collapse;margin:.6em 0}td,th{border:1px solid #ccc;padding:.25em .5em;vertical-align:top;text-align:left}
+code,samp,kbd{font-family:ui-monospace,Consolas,monospace;font-size:.92em}code,samp,a{overflow-wrap:break-word}img{max-width:100%;height:auto}
+.kleur{display:inline-block;width:.8em;height:.8em;border:1px solid #666;vertical-align:-.05em;margin-right:.35em}.rond{border-radius:50%}td:has(>.kleur){white-space:nowrap}
+/* ── einde kale stijl ── */
+</style>
+</head>
+<body>
+<p><a href="index.html">‹ All counting tools</a> · <a href="about.html">About telonline.org</a></p>
+<h1>Parking occupancy survey on your phone</h1>
+<p>How full is the parking in a neighbourhood, by day and in the evening? With telonline.org you walk the streets with your phone and tap every parked car or empty space. GPS puts each tap on the right street and the right side of it, on the OpenStreetMap road network. Afterwards you get the occupancy per street block, next to the capacity, and an Excel list you can work with straight away.</p>
+<h2>What you measure</h2>
+<ul>
+<li><strong>Occupancy, space by space.</strong> In the car parking app every tap is one space: parked correctly, parked incorrectly, empty, or a special space (disabled parking, loading and unloading). Left and right of the street are counted separately.</li>
+<li><strong>A quick occupancy check.</strong> Pocket in parking mode has only four buttons: occupied or empty, left or right. Fine for a fast round on foot or by bike.</li>
+<li><strong>Capacity.</strong> The capacity app maps how many spaces there are: regular spaces, disabled parking, charging points and reserved spaces, along the street, or by eye for a whole car park.</li>
+</ul>
+<p>Occupancy and capacity are linked through the OpenStreetMap road segment, so you can compute the occupancy rate per street.</p>
+<h2>How it works</h2>
+<ol>
+<li><strong>Plan</strong> (optional). In <a href="telplanning.html">Telplanning</a> you draw the area and pick the streets. The plan goes to the phone as a link.</li>
+<li><strong>Count.</strong> Open <a href="parkeertelling.html">Car parking</a>, <a href="pocket_count.html#parkeren">Pocket: parking</a> or <a href="capaciteitstelling.html">Capacity</a>, press Start and tap what you see while you walk. Every tap appears on the map at once, on its side of the street. At the end you save one ZIP file.</li>
+<li><strong>Report.</strong> Drop the ZIPs into <a href="telrapport.html">Telrapport</a>. You see the counts on the map and can export a list to Excel: per street block (the street between two cross streets) and per car park, the free and occupied spaces, with each count in its own columns, and a map with the row numbers. Day and evening counts sit side by side, and full and partial rounds can be mixed.</li>
+</ol>
+<p>A tap can land on the wrong street when GPS is poor. <a href="telreconstructie.html">Telreconstructie</a> looks at your whole walk afterwards and puts every tap on the most likely street; the count itself does not change.</p>
+<h2>What you get</h2>
+<ul>
+<li>A ZIP file per count with CSV files (one row per tap, with time, position, street and side), the GPS track as GPX, and a map image.</li>
+<li>From Telrapport: an Excel file with the list per street block, a GeoPackage with a ready-made QGIS project, or a collection ZIP to continue later.</li>
+<li>The CSV files are made for further processing, for example in KNIME or QGIS. The columns are described in the <a href="zip_format_reference.html">ZIP format reference</a>.</li>
+</ul>
+<h2>The words on the buttons</h2>
+<table>
+<tr><th>Dutch</th><th>English</th></tr>
+<tr><td>Goed</td><td>parked correctly</td></tr>
+<tr><td>Fout</td><td>parked incorrectly</td></tr>
+<tr><td>Leeg</td><td>empty space</td></tr>
+<tr><td>Spec.</td><td>special space: disabled parking, loading and unloading</td></tr>
+<tr><td>Bezet / Leeg</td><td>occupied / empty (Pocket)</td></tr>
+<tr><td>Links / Rechts</td><td>left / right side of the street</td></tr>
+<tr><td>Regulier, Gehandicapt, Laadpaal, Gereserveerd</td><td>regular, disabled, charging point, reserved (Capacity)</td></tr>
+<tr><td>terrein</td><td>car park, counted by eye (Capacity)</td></tr>
+<tr><td>ongedaan maken</td><td>undo the last tap</td></tr>
+</table>
+<h2>Questions</h2>
+<h3>How do I count a whole neighbourhood?</h3>
+<p>Plan the streets in Telplanning, or simply walk them. Walk each street once and tap both sides; the app keeps left and right apart. Several people can count parts of the area: Telrapport combines the ZIPs, and the Excel list shows per street block which count covered it.</p>
+<h3>How do I get the occupancy rate?</h3>
+<p>Count the capacity once with the capacity app, or use a count with both occupied and empty spaces. The Excel list from Telrapport gives free and occupied spaces per street block and per count, so the occupancy rate is one formula in Excel.</p>
+<h3>Is it free? Do I need an account?</h3>
+<p>Yes, it is free, and there is no account. You open the page in your browser and start counting. There is nothing to install.</p>
+<h3>What do I need?</h3>
+<p>A phone with GPS and a recent browser: Chrome on Android or Safari on iPhone. A computer is handy afterwards for the report tools.</p>
+<h3>Does it work without mobile data?</h3>
+<p>Counting itself works offline: GPS does not need a connection and every tap is stored on the phone straight away. The road network has to come from the internet once. Open the area at home on wifi, for example with a planning link from Telplanning, and the app keeps the roads for the field.</p>
+<h3>Where do my counts go?</h3>
+<p>They stay on your phone until you save the ZIP file yourself. Nothing of the count goes to telonline.org; only an anonymous fingerprint of the file name, for the counter of counts on the front page. To show the map and the streets, the browser fetches map tiles and the road network from OpenStreetMap services for the area where you count, so those services see the area. More in the <a href="privacy.html">privacy statement</a>.</p>
+<h3>The app is in Dutch. Can I still use it?</h3>
+<p>Yes. The screens are in Dutch for now, but there are only a few buttons. The table on this page gives the words you need. The data files use Dutch column names too; the <a href="zip_format_reference.html">ZIP format reference</a> explains every column in English.</p>
+<h2>More guides</h2>
+<ul>
+<li><a href="traffic-counting.html">Traffic counting</a></li>
+<li><a href="footfall-counting.html">Footfall counting in a shopping street</a></li>
+<li><a href="bike-parking-survey.html">Bike parking survey</a></li>
+<li><a href="about.html">About telonline.org: the whole workflow</a></li>
+</ul>
+<hr>
+<p>telonline.org is made by Jeroen in the Netherlands. The tools are free and run in your browser. <a href="privacy.html">Privacy</a> · <a href="zip_format_reference.html">ZIP format reference</a> · <a href="traffic_counter_help.html" hreflang="nl">Manual (Dutch)</a></p>
+</body>
+</html>
