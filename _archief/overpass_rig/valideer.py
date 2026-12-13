@@ -19,16 +19,18 @@ NIEUW_DIR = os.environ.get('VALIDEER_NIEUW', '/home/claude/build')
 ZONDER_RELEASE = os.environ.get('VALIDEER_ZONDER_RELEASE') == '1'
 # Per release bijwerken. RELEASE moet overeenkomen met index.html, de stand van
 # zaken en de naam van de overdracht; zie de sectie 'releasenummer' onderaan.
-RELEASE = 'v3.73'
-# v3.73: telreconstructie, weging naar tijd standaard.
-VERWACHT_GEWIJZIGD = {'telreconstructie.html', 'index.html', 'traffic_counter_help.html'}
+RELEASE = 'v3.74'
+# v3.74: vier Engelse pagina's per soort telling (vindbaarheid), en llms.txt.
+VERWACHT_GEWIJZIGD = {'index.html', 'about.html', 'parking-survey.html', 'traffic-counting.html',
+                      'footfall-counting.html', 'bike-parking-survey.html'}
 VERWACHT_VERWIJDERD = set()
 
 # Interne pagina's: niet in de sitemap, geen eisen aan titel en description
 NIET_IN_SITEMAP = {'snap_methodology.html', 'snaptrace.html', 'winkelstraat_rekenrig.html'}
 
 # v3.3: documentatiepagina's in kale HTML, met hetzelfde stijlblok
-KAAL = ['traffic_counter_help.html', 'over.html', 'about.html', 'privacy.html', 'verantwoording.html']   # about.html sinds v3.24
+KAAL = ['traffic_counter_help.html', 'over.html', 'about.html', 'privacy.html', 'verantwoording.html',   # about.html sinds v3.24
+        'parking-survey.html', 'traffic-counting.html', 'footfall-counting.html', 'bike-parking-survey.html']   # v3.74
 
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
         'link', 'meta', 'param', 'source', 'track', 'wbr'}
