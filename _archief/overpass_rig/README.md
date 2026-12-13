@@ -61,6 +61,7 @@ Draaien vanuit de suite-map:
                                                        # (ook sql.js@1.14.2 in node_modules; het QGIS-deel draait als
                                                        #  PyQGIS er is, via gpkg_qgis.py, anders overgeslagen)
     python3 _archief/overpass_rig/reconkaarttest.py    # v3.28: de kaart-PNG in de _recon.zip, 16 tests
+    python3 _archief/overpass_rig/wegingtest.py        # v3.72: telreconstructie ?weging=tijd: melding, stappen, gewichten, log; zonder: zoals v3.45, 10 tests
     python3 _archief/overpass_rig/deeltest.py          # v3.29: de waarschuwing bij het delen van een ZIP, 25 tests
     python3 _archief/overpass_rig/vingerafdruktest.py  # v3.30: de SHA-256 van de ZIP na het opslaan, 24 tests
     python3 _archief/overpass_rig/ordenentest.py       # v3.31: Ordenen op echte bestanden (OPFS), met en zonder move(), en alleen bekijken; v3.32: de voortgang en een logboek per ronde, 58 tests
@@ -73,6 +74,7 @@ Draaien vanuit de suite-map:
     python3 _archief/overpass_rig/ophaaltest.py        # v3.65: Overpass vaker laten slagen: rechthoek met maxsize, out of memory, zelf opnieuw met aftelling, Nu proberen/Stoppen; maxsize in de telapps, 30 tests
     python3 _archief/overpass_rig/cachetest.py         # v3.66: telplanning, de cache als terugval (eigen antwoorden en de tegels van de telapps, alleen bij volledige dekking), Vernieuwen, opruimen, 29 tests
     node _archief/overpass_rig/functest_lijst.js       # v3.67: lijst naar Excel, het rekenblok LIJST: straatblokken, metingen, ontdubbelen, terreinen, vakjes; v3.68: een gebied; v3.69: jaartal, nr, plekken en het .xlsx-bestand (jszip), 37 tests
+    node _archief/overpass_rig/functest_weging.js      # v3.72: telreconstructie, weging naar tijd: de fout van hto nagebouwd (standaard), opgelost met de weging, de gewichten, 11 tests
     python3 _archief/overpass_rig/lijsttest.py         # v3.67: telrapport, de knop lijst naar Excel: kaartbeeld, tellingen aan/uit, pocket en parkeertelling, Overpass faalt; v3.68: bezig-melding met klok, de polygoon als gebied; v3.69: .xlsx met nr en het tabblad kaart, zonder ondergrond, 38 tests
     python3 _archief/overpass_rig/snelheidtest.py      # v3.49: telrapport met 150 gemaakte tellingen: laden met voortgang, de opzoeklijsten tegen alles langs lopen, bollen/tellers/kwaliteit, hover, de acties binnen ruime tijdgrenzen; v3.50: het kale net als één laag, 27 tests
                                                        # (playwright + leaflet/jszip/papaparse/fontsource in node_modules)
