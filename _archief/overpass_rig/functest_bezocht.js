@@ -65,7 +65,7 @@ const sleutels = rijen => rijen.map(r => r.osm_way_id + '/' + r.segment_index).j
 console.log('== de knip ==');
 eis('A is 3 stukken van 40 m, X één stuk van 15 m, Y één stuk van 30 m',
     ctx.split(NET.A.geometry).length === 3 && ctx.split(NET.X.geometry).length === 1 && ctx.split(NET.Y.geometry).length === 1);
-eis('versiestempel van de reconstructor: v3.72 (de testversie weging naar tijd)', ctx.RECON_VERSIE === 'v3.72');
+eis('versiestempel van de reconstructor: v3.73 (weging naar tijd standaard)', ctx.RECON_VERSIE === 'v3.73');
 
 console.log('\n== zoals altijd ==');
 let r = maak([['A', 0, [0, 4, 8, 12]], ['A', 1, [16, 20, 24, 28, 32]], ['A', 2, [36, 40, 44, 48]]]);
