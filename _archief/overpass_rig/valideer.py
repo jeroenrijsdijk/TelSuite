@@ -19,9 +19,9 @@ NIEUW_DIR = os.environ.get('VALIDEER_NIEUW', '/home/claude/build')
 ZONDER_RELEASE = os.environ.get('VALIDEER_ZONDER_RELEASE') == '1'
 # Per release bijwerken. RELEASE moet overeenkomen met index.html, de stand van
 # zaken en de naam van de overdracht; zie de sectie 'releasenummer' onderaan.
-RELEASE = 'v3.70'
-# v3.70: documentatie bij lijst naar Excel (handleiding, over, about).
-VERWACHT_GEWIJZIGD = {'traffic_counter_help.html', 'over.html', 'about.html', 'index.html'}
+RELEASE = 'v3.71'
+# v3.71: teksten na Jays handmatige aanpassingen (over, about, privacy).
+VERWACHT_GEWIJZIGD = {'over.html', 'about.html', 'privacy.html', 'index.html'}
 VERWACHT_VERWIJDERD = set()
 
 # Interne pagina's: niet in de sitemap, geen eisen aan titel en description
