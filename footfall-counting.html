@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Footfall counting in a shopping street, per hour | telonline.org</title>
+<meta name="description" content="Count pedestrians in a shopping street while walking, and turn the counts into footfall per hour per street section with the moving observer method.">
+<link rel="canonical" href="https://telonline.org/footfall-counting.html">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Footfall counting in a shopping street, per hour">
+<meta property="og:description" content="Count pedestrians in a shopping street while walking, and turn the counts into footfall per hour per street section with the moving observer method.">
+<meta property="og:url" content="https://telonline.org/footfall-counting.html">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="telonline.org">
+
+<!-- Structured data (v3.74): an English guide page about the counting tools, with its FAQ -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://telonline.org/footfall-counting.html",
+      "url": "https://telonline.org/footfall-counting.html",
+      "name": "Footfall counting in a shopping street, per hour",
+      "description": "Count pedestrians in a shopping street while walking, and turn the counts into footfall per hour per street section with the moving observer method.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "telonline.org",
+        "url": "https://telonline.org/"
+      },
+      "about": {
+        "@type": "WebApplication",
+        "@id": "https://telonline.org/#app",
+        "name": "Telonline Verkeerstellingen",
+        "url": "https://telonline.org/",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Any (web browser)",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "EUR"
+        }
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Why walk instead of standing at one spot?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "One walk covers a whole street, section by section, in the time a fixed count covers one point. You see where the busy and the quiet stretches are, and where people stop. For one exact point over a long period, a fixed count is more precise."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How accurate is it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "For a whole round of a street, 8 out of 10 rounds come within 0.7 to 1.3 times the true footfall, according to the simulation. One section from one round is much rougher, because it gets only a few taps. Counting a street several times makes the figure steadier."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it free? Do I need an account?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, it is free, and there is no account. You open the page in your browser and start counting. There is nothing to install."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What do I need?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A phone with GPS and a recent browser: Chrome on Android or Safari on iPhone. A computer is handy afterwards for the report tools."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where do my counts go?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "They stay on your phone until you save the ZIP file yourself. Nothing of the count goes to telonline.org; only an anonymous fingerprint of the file name, for the counter of counts on the front page. To show the map and the streets, the browser fetches map tiles and the road network from OpenStreetMap services for the area where you count, so those services see the area. More in the privacy statement."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "The app is in Dutch. Can I still use it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The screens are in Dutch for now, but there are only a few buttons. The table on this page gives the words you need. The data files use Dutch column names too; the ZIP format reference explains every column in English."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+/* ── kale stijl (v3.3): gewone HTML, systeemletter; kleur alleen waar die iets uitlegt ── */
+body{font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;max-width:46em;margin:2em auto;padding:0 1em;color:#222;background:#fff}
+h1,h2,h3,h4{line-height:1.25}h1{font-size:2.1em;margin:.8em 0 .6em;padding-bottom:.25em;border-bottom:4px solid #222}h2{font-size:1.55em;margin-top:2.8em;padding-bottom:.25em;border-bottom:3px solid #222}h4{margin-bottom:.3em}
+hr{border:0;border-top:1px solid #ddd;margin:2em 0}
+table{display:block;overflow-x:auto;border-collapse:collapse;margin:.6em 0}td,th{border:1px solid #ccc;padding:.25em .5em;vertical-align:top;text-align:left}
+code,samp,kbd{font-family:ui-monospace,Consolas,monospace;font-size:.92em}code,samp,a{overflow-wrap:break-word}img{max-width:100%;height:auto}
+.kleur{display:inline-block;width:.8em;height:.8em;border:1px solid #666;vertical-align:-.05em;margin-right:.35em}.rond{border-radius:50%}td:has(>.kleur){white-space:nowrap}
+/* ── einde kale stijl ── */
+</style>
+</head>
+<body>
+<p><a href="index.html">‹ All counting tools</a> · <a href="about.html">About telonline.org</a></p>
+<h1>Footfall counting in a shopping street</h1>
+<p>How many people pass a shop in an hour, and where do they linger? With telonline.org you walk the shopping street with your phone and tap the people you meet. The Passanten tool turns those taps into pedestrians per hour for every section of the street, per day and per hour.</p>
+<h2>What you measure</h2>
+<p>In <a href="pocket_count.html">Pocket</a>, Shopping street mode, there are two buttons:</p>
+<ul>
+<li><strong>Tegemoet</strong>: someone walking towards you;</li>
+<li><strong>Stilstaand</strong>: someone standing still, at a shop window, on a terrace or talking.</li>
+</ul>
+<p>That difference is the point: where do people just walk through, and where do they stay? Each tap also records your own walking speed from GPS, which the calculation needs.</p>
+<h2>From taps to pedestrians per hour</h2>
+<p>A walking counter meets more oncoming people than someone standing still would see passing, because you walk towards them. <a href="passanten.html">Passanten</a> corrects for that with the moving observer method of Wardrop and Charlesworth. Per section of street: pedestrians per hour = 3600 × oncoming people ÷ (length ÷ 1.1 m/s + the time you spent there). The 1.1 m/s is the assumed walking speed of pedestrians.</p>
+<p>The result is calibrated with a simulation: a walking counter in a simulated street where every pedestrian is known. Over a whole round of a street, 8 out of 10 rounds come within 0.7 to 1.3 times the true footfall; busier streets come out more precisely. Walk a street more often and the margin shrinks.</p>
+<p>All Saturdays you counted together make one Saturday, and so on for the other days. From sections walked at different moments, Passanten also derives a day curve: how busy it is over the day, apart from the street.</p>
+<h2>How it works</h2>
+<ol>
+<li><strong>Count.</strong> Open Pocket, choose Shopping street, press Start and walk. Tap everyone who comes towards you, and everyone standing still. Walk the street in both directions if you can: you only see the people coming towards you.</li>
+<li><strong>Check the route.</strong> <a href="telreconstructie.html">Telreconstructie</a> puts every tap on the right section of the street, using your whole walk.</li>
+<li><strong>Calculate.</strong> Drop the ZIPs into <a href="passanten.html">Passanten</a>: a map with pedestrians per hour per section, a weekly table per section with a daily total, and the day curve, with downloads as CSV.</li>
+</ol>
+<h2>The words on the buttons</h2>
+<table>
+<tr><th>Dutch</th><th>English</th></tr>
+<tr><td>Winkelstraat</td><td>shopping street (the mode in Pocket)</td></tr>
+<tr><td>Tegemoet</td><td>coming towards you</td></tr>
+<tr><td>Stilstaand</td><td>standing still</td></tr>
+<tr><td>Passanten per uur</td><td>pedestrians per hour</td></tr>
+<tr><td>Etmaal</td><td>the full day, 0:00 to 24:00</td></tr>
+<tr><td>Dagcurve</td><td>day curve: how busy it is over the day</td></tr>
+</table>
+<h2>Questions</h2>
+<h3>Why walk instead of standing at one spot?</h3>
+<p>One walk covers a whole street, section by section, in the time a fixed count covers one point. You see where the busy and the quiet stretches are, and where people stop. For one exact point over a long period, a fixed count is more precise.</p>
+<h3>How accurate is it?</h3>
+<p>For a whole round of a street, 8 out of 10 rounds come within 0.7 to 1.3 times the true footfall, according to the simulation. One section from one round is much rougher, because it gets only a few taps. Counting a street several times makes the figure steadier.</p>
+<h3>Is it free? Do I need an account?</h3>
+<p>Yes, it is free, and there is no account. You open the page in your browser and start counting. There is nothing to install.</p>
+<h3>What do I need?</h3>
+<p>A phone with GPS and a recent browser: Chrome on Android or Safari on iPhone. A computer is handy afterwards for the report tools.</p>
+<h3>Where do my counts go?</h3>
+<p>They stay on your phone until you save the ZIP file yourself. Nothing of the count goes to telonline.org; only an anonymous fingerprint of the file name, for the counter of counts on the front page. To show the map and the streets, the browser fetches map tiles and the road network from OpenStreetMap services for the area where you count, so those services see the area. More in the <a href="privacy.html">privacy statement</a>.</p>
+<h3>The app is in Dutch. Can I still use it?</h3>
+<p>Yes. The screens are in Dutch for now, but there are only a few buttons. The table on this page gives the words you need. The data files use Dutch column names too; the <a href="zip_format_reference.html">ZIP format reference</a> explains every column in English.</p>
+<h2>More guides</h2>
+<ul>
+<li><a href="parking-survey.html">Parking occupancy survey</a></li>
+<li><a href="traffic-counting.html">Traffic counting</a></li>
+<li><a href="bike-parking-survey.html">Bike parking survey</a></li>
+<li><a href="about.html">About telonline.org: the whole workflow</a></li>
+</ul>
+<hr>
+<p>telonline.org is made by Jeroen in the Netherlands. The tools are free and run in your browser. <a href="privacy.html">Privacy</a> · <a href="zip_format_reference.html">ZIP format reference</a> · <a href="traffic_counter_help.html" hreflang="nl">Manual (Dutch)</a></p>
+</body>
+</html>

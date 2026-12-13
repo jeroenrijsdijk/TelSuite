@@ -360,6 +360,12 @@
     color: var(--text);
     border-color: var(--text);
   }
+  .help-link span {   /* v3.74: het kopje voor de Engelse uitleg */
+    font-size: 0.68rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--subdim);
+  }
 
   /* ── Versie: per release ophogen, valideer.py controleert het ── */
   .versie {
@@ -544,8 +550,14 @@
     <a href="traffic_counter_help.html" data-i18n="helpLink">Help &amp; documentation</a>
     &nbsp;&middot;&nbsp; <a href="privacy.html">Privacy</a>
   </div>
+  <div class="help-link"><span data-i18n="guidesLabel">Guides in English:</span>
+    <a href="parking-survey.html">parking survey</a> &middot;
+    <a href="traffic-counting.html">traffic counting</a> &middot;
+    <a href="footfall-counting.html">footfall counting</a> &middot;
+    <a href="bike-parking-survey.html">bike parking survey</a>
+  </div>
 
-  <div class="versie">v3.73</div>
+  <div class="versie">v3.74</div>
 
 </div>
 
@@ -554,6 +566,7 @@ const i18n = {
   en: {
     pageTitle:     'Online Traffic Counting — Vehicle & Parking Surveys | telonline.org',
     introLink:     '&#10067; New here? What is this?',
+    guidesLabel:   'Guides in English:',
     appName:       'Traffic Counting',
     sub:           'Online traffic counting — choose your mode',
     introNote:     'Standalone traffic-counting tools — each runs entirely in your browser. No install, no account; your counts stay on your device. Map, road and street-name services do see where you count — <a href="privacy.html">privacy</a>.',
@@ -596,6 +609,7 @@ const i18n = {
   nl: {
     pageTitle:     'Online Verkeersteller — Verkeers- en Parkeertellingen | telonline.org',
     introLink:     '&#10067; Nieuw hier? Wat is dit?',
+    guidesLabel:   'Uitleg in het Engels:',
     appName:       'Verkeerstellingen',
     sub:           'Online verkeersteller — kies je telling',
     introNote:     'Standalone verkeerstellingen — alles draait in je browser. Geen installatie, geen account; je tellingen blijven op je toestel. De diensten voor kaart, wegennet en straatnaam zien wel waar je telt — <a href="privacy.html">privacy</a>.',
