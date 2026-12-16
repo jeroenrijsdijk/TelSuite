@@ -62,6 +62,7 @@ Draaien vanuit de suite-map:
                                                        #  PyQGIS er is, via gpkg_qgis.py, anders overgeslagen)
     python3 _archief/overpass_rig/reconkaarttest.py    # v3.28: de kaart-PNG in de _recon.zip, 16 tests
     python3 _archief/overpass_rig/wegingtest.py        # v3.72/v3.73: telreconstructie weegt naar tijd: gewichten, log, versie, geen testmelding; een oude link met ?weging=tijd werkt nog, 8 tests
+    python3 _archief/overpass_rig/noodtest.py          # v3.75: veld-apps, terugval op oude tegels als Overpass niet lukt: overbelast, kapot, te oud, half gedekt, vers, weer vers, pocket, 18 tests
     python3 _archief/overpass_rig/deeltest.py          # v3.29: de waarschuwing bij het delen van een ZIP, 25 tests
     python3 _archief/overpass_rig/vingerafdruktest.py  # v3.30: de SHA-256 van de ZIP na het opslaan, 24 tests
     python3 _archief/overpass_rig/ordenentest.py       # v3.31: Ordenen op echte bestanden (OPFS), met en zonder move(), en alleen bekijken; v3.32: de voortgang en een logboek per ronde, 58 tests

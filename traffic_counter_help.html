@@ -581,6 +581,7 @@ figure{margin:1em 0}figure svg{display:block;width:100%;max-width:36em;height:au
 <p>De gekleurde stip in de statusbalk toont de GPS-status: grijs = inactief, oranje knipperend = fix onvoldoende (&gt;25m), groen = actief.</p>
 <p>Wegvakken worden opgehaald via Overpass API (straal 300m). Markers komen <strong>4 meter loodrecht op de dichtstbijzijnde wegas</strong>. Een indicator onder de straatnaam toont de snapstatus.</p>
 <p>Ben je 220 m van het vorige ophaalpunt, dan haalt de app de wegen opnieuw op (sinds v3.19; daarvoor op 150 m, en dat kostte de helft meer verzoeken). Eerst kijkt hij in de wegencache van de telefoon. Na een planning-link staat het hele geplande gebied daar al in, en gaat er onderweg geen verzoek naar Overpass: zie <a href="#planning-link">Planning als link</a>, <em>Gebied klaarzetten</em>.</p>
+<p><strong>Als Overpass niet lukt (sinds v3.75).</strong> De wegencache telt normaal 14 dagen. Is Overpass overbelast, of geven beide servers een fout, dan neemt de app meteen ook oudere wegen uit de cache, tot 90 dagen oud, als die je hele omgeving dekken. De statusregel zegt het: <em>wegen uit cache, 23 dagen oud</em>. Straten veranderen zelden in een paar maanden, en de reconstructie haalt achteraf toch vers op. Loop je verder en lukt Overpass weer, dan komen er gewoon verse wegen, en de regel zegt weer <em>wegen geladen</em>. Dekt de cache maar een deel van je omgeving, dan gebruikt de app hem niet: met een half wegennet komt een tik op de enige straat die er wél is. Dit geldt in Parkeertelling, Fietsparkeren, Capaciteitstelling en Pocket.</p>
 <p>Bij onbereikbaarheid van Openstreetmap/Overpass worden markers op de GPS-positie geplaatst.</p>
 </section>
 <hr>
@@ -1059,7 +1060,7 @@ p/m·u = tikken ÷ ( segmentlengte_m × aanwezigheidstijd_uur )
 <ul>
 <li><strong>Open de link thuis, op wifi.</strong> In het veld vindt de app de wegen dan in de cache, en gaat er geen verzoek naar Overpass zolang je in het gebied blijft. Loop je erbuiten, dan haalt hij de wegen daar onderweg op, zoals altijd.</li>
 <li><strong>Een tweede keer openen kost niets</strong>: <em>al bewaard</em>. De wegen blijven 14 dagen bruikbaar. Is een stuk ouder dan 7 dagen, dan haalt de app het bij het openen opnieuw, zodat het de dag van de telling zeker meegaat.</li>
-<li><strong>Lukt het niet</strong> (<em>gebied niet klaargezet</em>, bijvoorbeeld omdat Overpass overbelast is), dan werkt de app in het veld zoals vroeger. Open de link later nog eens om het opnieuw te proberen.</li>
+<li><strong>Lukt het niet</strong> (<em>gebied niet klaargezet</em>, bijvoorbeeld omdat Overpass overbelast is), dan werkt de app in het veld zoals vroeger: ophalen onderweg, en als Overpass ook dan niet lukt de wegen uit de cache tot 90 dagen oud (sinds v3.75). Open de link later nog eens om het opnieuw te proberen.</li>
 <li><strong>Een heel groot gebied</strong> (meer dan 30 tegels, zo'n 23 km²) haalt de app niet vooraf op: één zoekvraag van die omvang breekt Overpass vaak af.</li>
 </ul>
 <p>Het gaat om <em>tegels</em> van 0,01° bij 0,01° (ongeveer 1,1 bij 0,7 km). De app vraagt alle tegels die hij in het veld nodig kan hebben langs de geplande straten. Overpass ziet daarbij het geplande gebied, niet je positie.</p>
