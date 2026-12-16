@@ -532,6 +532,15 @@ function cacheWaysInTiles(elements, lat, lon, radiusM) {
    nu als misser en genezen op dezelfde manier.                               */
 var TEGEL_TTL_MS  = 14 * 24 * 3600 * 1000;
 var TEGEL_SCHEMA  = 3;
+/* v3.75: terugval op oude tegels. Jay: "als ik tijdens een fietsparkeertelling
+   geen netwerk kan ophalen, omdat overpass bezet is, kun je dan terugvallen op
+   het netwerk dat al in de cache staat?" Op het voorstel: "Akkoord" (alleen bij
+   volledige dekking, meteen na één mislukte ronde). Mislukt Overpass, dan mogen
+   tegels tot TEGEL_NOOD_MS oud meedoen: zo lang blijven ze bewaard (Tegels
+   opruimen, 90 dagen). Straten veranderen zelden in drie maanden, en de
+   reconstructor haalt later toch vers op. Het resultaat draagt .oudste (ms, de
+   oudste gebruikte tegel), zodat de app kan zeggen hoe oud het netwerk is. */
+var TEGEL_NOOD_MS = 90 * 24 * 3600 * 1000;
 // v3.20: uit de tegels alleen de wegen die de cirkel raken, zoals Overpass met
 // 'around' ze ook had gegeven. Een tegel beslaat ~1,1 x 0,7 km. Zonder deze stap
 // kreeg het netwerk na een cache-treffer de inhoud van hele tegels: sinds het
@@ -551,7 +560,8 @@ function wegInCirkel(geom, lat, lon, r) {
   }
   return false;
 }
-function leesTegels(lat, lon, radiusM) {
+function leesNoodTegels(lat, lon, radiusM) { return leesTegels(lat, lon, radiusM, TEGEL_NOOD_MS); }
+function leesTegels(lat, lon, radiusM, maxLeeftijdMs) {
   return new Promise(function (res) {
     try {
       var mPerLat = 111320, mPerLon = 111320 * Math.cos(lat * Math.PI / 180) || 1;
@@ -565,8 +575,8 @@ function leesTegels(lat, lon, radiusM) {
       if (!keys.length) return res(null);
       _tileDb().then(function (db) {
         var st = db.transaction(TILE_STORE, 'readonly').objectStore(TILE_STORE);
-        var grens = Date.now() - TEGEL_TTL_MS;
-        var pending = keys.length, mis = false, seen = {}, out = [];
+        var grens = Date.now() - (maxLeeftijdMs || TEGEL_TTL_MS);
+        var pending = keys.length, mis = false, seen = {}, out = [], oudste = Infinity;
         keys.forEach(function (k) {
           var r = st.get(k);
           r.onsuccess = function () {
@@ -574,13 +584,17 @@ function leesTegels(lat, lon, radiusM) {
             if (!rec || !rec.ts || rec.ts < grens || (rec.v || 1) < TEGEL_SCHEMA) {
               mis = true;
             } else {
+              if (rec.ts < oudste) oudste = rec.ts;
               // Een way die twee tegels raakt staat in beide: ontdubbelen op id.
               (rec.ways || []).forEach(function (w) {
                 if (!seen[w.id]) { seen[w.id] = 1; out.push(w); }
               });
             }
             if (--pending === 0) {
-              res(mis ? null : out.filter(function (w) { return wegInCirkel(w.geometry || [], lat, lon, radiusM); }));
+              if (mis) return res(null);
+              var binnen = out.filter(function (w) { return wegInCirkel(w.geometry || [], lat, lon, radiusM); });
+              binnen.oudste = oudste;
+              res(binnen);
             }
           };
           r.onerror = function () { mis = true; if (--pending === 0) res(null); };
@@ -1787,13 +1801,31 @@ function startRoadFetch(lat, lon) {
   _roadFetchInFlight = true;
   snap.status = 'fetching';
   setSnapBadge();
+  _roadFetchNoodGeprobeerd = false;
   leesTegels(lat, lon, ROAD_FETCH_RADIUS).then(function (ways) {
     if (ways) { roadFetchGelukt(); pasNetwerkToe(ways, lat, lon); return; }
     fetchRoads(lat, lon, 0);
   }, function () { fetchRoads(lat, lon, 0); });
 }
 
+// v3.75: Overpass lukt niet (beide servers, of een server die vol zit): dan de
+// tegels uit de cache tot 90 dagen oud, als ze de cirkel helemaal dekken. Eén
+// keer per aanvraag; anders gaat het verder zoals het ging (anders()).
+var _roadFetchNoodGeprobeerd = false;
+function roadFetchNood(lat, lon, anders) {
+  if (_roadFetchNoodGeprobeerd) return anders();
+  _roadFetchNoodGeprobeerd = true;
+  leesNoodTegels(lat, lon, ROAD_FETCH_RADIUS).then(function (ways) {
+    if (!ways) return anders();
+    roadFetchGelukt();
+    snap.netwerkUitCache = ways.oudste;
+    pasNetwerkToe(ways, lat, lon);
+    setSnapBadge();
+  }, anders);
+}
+
 function roadFetchGelukt() {
+  snap.netwerkUitCache = null;   // v3.75: weer vers (of vers uit de cache)
   _roadFetchInFlight = false;
   _roadFetchRetry = 0;
   _roadFetchFailStreak = 0;
@@ -1816,6 +1848,7 @@ function fetchRoads(lat, lon, endpointIdx) {
 
   // Alle endpoints geprobeerd — wacht (exponentieel) en probeer opnieuw
   if (endpointIdx >= OVERPASS_ENDPOINTS.length) {
+    if (!_roadFetchNoodGeprobeerd) return roadFetchNood(lat, lon, function () { fetchRoads(lat, lon, endpointIdx); });
     _roadFetchRetry++;
     if (_roadFetchRetry <= MAX_RETRIES) {
       snap.status = 'fetching';
@@ -1876,13 +1909,13 @@ function fetchRoads(lat, lon, endpointIdx) {
         // meldt de limiet pas daarna. De tweede mirror is een klein vrijwilligers-
         // instantie; die erbij halen terwijl de hoofdserver ons afwijst is
         // precies verkeerd. Dus: wachten.
-        roadFetchStop(OVP_LIMIET_WACHT_MS);
+        roadFetchNood(lat, lon, function () { roadFetchStop(OVP_LIMIET_WACHT_MS); });
         return;
       }
       if (uitkomst === OVP_OUD && endpointIdx + 1 >= OVERPASS_ENDPOINTS.length) {
         // Álle mirrors lopen achter op OSM. Blijven vragen levert alleen
         // dezelfde verouderde data op.
-        roadFetchStop(OVP_OUD_WACHT_MS);
+        roadFetchNood(lat, lon, function () { roadFetchStop(OVP_OUD_WACHT_MS); });
         return;
       }
       fetchRoads(lat, lon, endpointIdx + 1);
@@ -1944,6 +1977,11 @@ function setSnapBadge() {
   if (snap.status === 'ok') {
     if (showUnstable) {
       el.textContent = '\u2022 gesnapped \u2013 wacht even';
+      el.style.color = 'var(--c-spec)';
+    } else if (snap.netwerkUitCache) {
+      // v3.75: Overpass lukte niet; de wegen komen uit de cache
+      var dagen = Math.max(0, Math.floor((Date.now() - snap.netwerkUitCache) / 86400000));
+      el.textContent = '\u2022 wegen uit cache, ' + (dagen === 0 ? 'van vandaag' : dagen === 1 ? '1 dag oud' : dagen + ' dagen oud');
       el.style.color = 'var(--c-spec)';
     } else {
       el.textContent = '\u2022 wegen geladen';
