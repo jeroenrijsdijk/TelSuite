@@ -3557,6 +3557,15 @@ function cacheWaysInTiles(elements, lat, lon, radiusM) {
    nu als misser en genezen op dezelfde manier.                               */
 var TEGEL_TTL_MS  = 14 * 24 * 3600 * 1000;
 var TEGEL_SCHEMA  = 3;
+/* v3.75: terugval op oude tegels. Jay: "als ik tijdens een fietsparkeertelling
+   geen netwerk kan ophalen, omdat overpass bezet is, kun je dan terugvallen op
+   het netwerk dat al in de cache staat?" Op het voorstel: "Akkoord" (alleen bij
+   volledige dekking, meteen na één mislukte ronde). Mislukt Overpass, dan mogen
+   tegels tot TEGEL_NOOD_MS oud meedoen: zo lang blijven ze bewaard (Tegels
+   opruimen, 90 dagen). Straten veranderen zelden in drie maanden, en de
+   reconstructor haalt later toch vers op. Het resultaat draagt .oudste (ms, de
+   oudste gebruikte tegel), zodat de app kan zeggen hoe oud het netwerk is. */
+var TEGEL_NOOD_MS = 90 * 24 * 3600 * 1000;
 // v3.20: uit de tegels alleen de wegen die de cirkel raken, zoals Overpass met
 // 'around' ze ook had gegeven. Een tegel beslaat ~1,1 x 0,7 km. Zonder deze stap
 // kreeg het netwerk na een cache-treffer de inhoud van hele tegels: sinds het
@@ -3576,7 +3585,8 @@ function wegInCirkel(geom, lat, lon, r) {
   }
   return false;
 }
-function leesTegels(lat, lon, radiusM) {
+function leesNoodTegels(lat, lon, radiusM) { return leesTegels(lat, lon, radiusM, TEGEL_NOOD_MS); }
+function leesTegels(lat, lon, radiusM, maxLeeftijdMs) {
   return new Promise(function (res) {
     try {
       var mPerLat = 111320, mPerLon = 111320 * Math.cos(lat * Math.PI / 180) || 1;
@@ -3590,8 +3600,8 @@ function leesTegels(lat, lon, radiusM) {
       if (!keys.length) return res(null);
       _tileDb().then(function (db) {
         var st = db.transaction(TILE_STORE, 'readonly').objectStore(TILE_STORE);
-        var grens = Date.now() - TEGEL_TTL_MS;
-        var pending = keys.length, mis = false, seen = {}, out = [];
+        var grens = Date.now() - (maxLeeftijdMs || TEGEL_TTL_MS);
+        var pending = keys.length, mis = false, seen = {}, out = [], oudste = Infinity;
         keys.forEach(function (k) {
           var r = st.get(k);
           r.onsuccess = function () {
@@ -3599,13 +3609,17 @@ function leesTegels(lat, lon, radiusM) {
             if (!rec || !rec.ts || rec.ts < grens || (rec.v || 1) < TEGEL_SCHEMA) {
               mis = true;
             } else {
+              if (rec.ts < oudste) oudste = rec.ts;
               // Een way die twee tegels raakt staat in beide: ontdubbelen op id.
               (rec.ways || []).forEach(function (w) {
                 if (!seen[w.id]) { seen[w.id] = 1; out.push(w); }
               });
             }
             if (--pending === 0) {
-              res(mis ? null : out.filter(function (w) { return wegInCirkel(w.geometry || [], lat, lon, radiusM); }));
+              if (mis) return res(null);
+              var binnen = out.filter(function (w) { return wegInCirkel(w.geometry || [], lat, lon, radiusM); });
+              binnen.oudste = oudste;
+              res(binnen);
             }
           };
           r.onerror = function () { mis = true; if (--pending === 0) res(null); };
@@ -4411,6 +4425,7 @@ function snapStartFetch(lat, lon) {
   if (Date.now() < snap.fetchCooldownUntil) return; // nog in cooldown na fout
   snap.fetchInFlight = true;
   var fid = ++snap.fetchSeq;                      // v2.17: id per logische aanvraag
+  snap.noodFid = 0;                               // v3.75: oude tegels nog niet geprobeerd
   leesTegels(lat, lon, SNAP_ROAD_FETCH_RADIUS).then(function(ways) {
     if (ways) {
       traceFetchEvent('tegelcache', lat, lon, 'fid:'+fid+'|n_ways:'+ways.length);
@@ -4506,6 +4521,19 @@ function snapVerwerkNetwerk(elements, lat, lon, fid, bron) {
   }
 }
 
+// v3.75: Overpass lukt niet (beide servers, of een server die vol zit): dan de
+// tegels uit de cache tot 90 dagen oud, als ze de cirkel helemaal dekken. Eén
+// keer per aanvraag (snap.noodFid); anders gaat het verder zoals het ging.
+function snapNoodTegels(lat, lon, fid, anders) {
+  if (snap.noodFid === fid) return anders();
+  snap.noodFid = fid;
+  leesNoodTegels(lat, lon, SNAP_ROAD_FETCH_RADIUS).then(function(ways) {
+    if (!ways) return anders();
+    traceFetchEvent('tegelcache_oud', lat, lon, 'fid:'+fid+'|n_ways:'+ways.length+'|dagen:'+Math.floor((Date.now()-ways.oudste)/86400000));
+    snapVerwerkNetwerk(ways, lat, lon, fid, 'tegel_oud');
+  }, anders);
+}
+
 function snapFetchNetwork(lat, lon, attempt, fid) {
   if (attempt===undefined) attempt=0;
   // v2.49: een aanroep zónder fid is een verse aanvraag en hoort via
@@ -4563,9 +4591,12 @@ function snapFetchNetwork(lat, lon, attempt, fid) {
         // v2.49: de server wijst ons af of zit vol. Niet meteen de andere mirror
         // erbij halen — Overpass voert de query eerst uit en meldt de limiet
         // daarna, dus een geweigerd verzoek kost net zoveel als een geslaagd.
-        snap.fetchInFlight = false;
-        snap.fetchFailStreak++;
-        snap.fetchCooldownUntil = Date.now() + OVP_LIMIET_WACHT_MS;
+        // v3.75: eerst de oude tegels.
+        snapNoodTegels(lat, lon, fid, function() {
+          snap.fetchInFlight = false;
+          snap.fetchFailStreak++;
+          snap.fetchCooldownUntil = Date.now() + OVP_LIMIET_WACHT_MS;
+        });
         return;
       }
       if (err === OVP_OUD && attempt + 1 >= SNAP_OVERPASS.length && snap.cacheLat !== null) {
@@ -4573,16 +4604,21 @@ function snapFetchNetwork(lat, lon, attempt, fid) {
         // seconden. We hebben al een werkend netwerk, dus lang wachten mag.
         // Zónder netwerk (cacheLat===null) geldt de fataal-regel van v2.18 en
         // blijven we het gewoon proberen — verouderd nieuws is dan beter dan niets.
-        snap.fetchInFlight = false;
-        snap.fetchFailStreak++;
-        snap.fetchCooldownUntil = Date.now() + OVP_OUD_WACHT_MS;
+        snapNoodTegels(lat, lon, fid, function() {
+          snap.fetchInFlight = false;
+          snap.fetchFailStreak++;
+          snap.fetchCooldownUntil = Date.now() + OVP_OUD_WACHT_MS;
+        });
         return;
       }
       // v2.18: wacht vóór de volgende poging (exponentieel) i.p.v. onmiddellijk
       // opnieuw vuren. De in-flight guard blijft aan: dit is dezelfde logische
       // aanvraag die z'n volgende poging afwacht.
-      setTimeout(function(){ snapFetchNetwork(lat,lon,attempt+1,fid); },
-                 snapBackoffMs(attempt+1));
+      // v3.75: na de eerste ronde langs beide servers eerst de oude tegels.
+      var verder = function(){ setTimeout(function(){ snapFetchNetwork(lat,lon,attempt+1,fid); },
+                                          snapBackoffMs(attempt+1)); };
+      if (attempt + 1 === SNAP_OVERPASS.length) snapNoodTegels(lat, lon, fid, verder);
+      else verder();
     });
 }
 
