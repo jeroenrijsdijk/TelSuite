@@ -19,10 +19,9 @@ NIEUW_DIR = os.environ.get('VALIDEER_NIEUW', '/home/claude/build')
 ZONDER_RELEASE = os.environ.get('VALIDEER_ZONDER_RELEASE') == '1'
 # Per release bijwerken. RELEASE moet overeenkomen met index.html, de stand van
 # zaken en de naam van de overdracht; zie de sectie 'releasenummer' onderaan.
-RELEASE = 'v3.75'
-# v3.75: veld-apps vallen terug op oude tegels (tot 90 dagen) als Overpass niet lukt.
-VERWACHT_GEWIJZIGD = {'parkeertelling.html', 'fietsparkeren.html', 'capaciteitstelling.html', 'pocket_count.html',
-                      'traffic_counter_help.html', 'index.html'}
+RELEASE = 'v3.76'
+# v3.76: keuzehulp 'Welke telling kies ik?' op de voorpagina, en de boom in de handleiding.
+VERWACHT_GEWIJZIGD = {'index.html', 'traffic_counter_help.html'}
 VERWACHT_VERWIJDERD = set()
 
 # Interne pagina's: niet in de sitemap, geen eisen aan titel en description
