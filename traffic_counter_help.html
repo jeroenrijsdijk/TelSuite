@@ -78,11 +78,39 @@ figure{margin:1em 0}figure svg{display:block;width:100%;max-width:36em;height:au
 </ul>
 <p>Traffic Counter is gebouwd op Open Source - Openstreetmap (https://www.openstreetmap.org/copyright/en) en Leaflet.</p>
 </section>
+<!-- v3.76: de keuzehulp van de voorpagina, om na te lezen -->
+<section id="welke-telling">
+<h3>Welke telling kies ik?</h3>
+<p>Begin bij wat je wilt tellen: wat beweegt, of wat stilstaat. Op de voorpagina leidt de keuzehulp je met twee of drie vragen naar de goede telling; hier staat de hele boom.</p>
+<ul>
+<li><strong>Wat beweegt</strong> — verkeer, fietsers, voetgangers
+<ul>
+<li>Op één vaste plek → <a href="traffic_counter.html">Stilstaand tellen</a> (Static): per voertuigsoort en richting, omgerekend naar een uur.</li>
+<li>Onderweg, lopend of fietsend → <a href="pocket_count.html">Tellen in beweging</a> (Pocket), en dan:
+<ul>
+<li>één soort, alleen het totaal → <a href="#pocket-gebruik">Simpel</a>;</li>
+<li>voertuigen per soort en richting → <a href="#pocket-transect">Transect</a>;</li>
+<li>voetgangers in een winkelstraat → <a href="#pocket-winkelstraat">Winkelstraat</a>, daarna <a href="#passanten">Passanten</a> voor passanten per uur.</li>
+</ul></li>
+</ul></li>
+<li><strong>Wat stilstaat</strong> — geparkeerd
+<ul>
+<li>Fietsen → <a href="fietsparkeren.html">Geparkeerde fietsen</a>.</li>
+<li>Auto's, en dan wat je wilt weten:
+<ul>
+<li>hoe vol het is, snel → <a href="pocket_count.html#parkeren">Snel tellen: bezet of leeg</a> (de bezettingsgraad);</li>
+<li>hoe vol, en hoe er geparkeerd wordt → <a href="parkeertelling.html">Per vak, op de kaart</a> (goed of fout, leeg of bijzonder);</li>
+<li>hoeveel plekken er zijn → <a href="capaciteitstelling.html">Alleen de plekken</a> (capaciteit, de basis voor later).</li>
+</ul></li>
+</ul></li>
+</ul>
+<p>Twee vuistregels. Stilstaan geeft het verkeer door één doorsnede, nauwkeurig per uur; lopen geeft een beeld van een hele route, per straatstuk. En de bezettingsgraad krijg je met een telling die bezet én leeg telt, of met een capaciteitstelling erbij.</p>
+</section>
 <header>
 <h1>Traffic Counter Help</h1>
 </header>
 <!-- Table of contents -->
-<h2>Contents</h2><ul><li>Methodiek<ul>
+<h2>Contents</h2><ul><li><a href="#welke-telling">Welke telling kies ik?</a></li><li>Methodiek<ul>
 <li><a href="#methodiek">Generieke telregels &amp; onze keuzes</a></li>
 <li><a href="#slim-lopen">Slim lopen bij parkeertellingen</a></li>
 </ul></li><li>Static — tellen vanaf een vast punt<ul>
