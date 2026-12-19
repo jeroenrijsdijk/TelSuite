@@ -367,6 +367,108 @@
     color: var(--subdim);
   }
 
+  /* ── Keuzehulp (v3.76): welke telling kies ik? ── */
+  /* Twee tot drie vragen; het antwoord is altijd een kaart hieronder. */
+  .keuze {
+    background: var(--panel);
+    border: 3px solid var(--text);
+    border-radius: 12px;
+    padding: 16px 20px 18px;
+  }
+  .keuze h2 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+  .keuze-pad {
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--subdim);
+    margin-top: 4px;
+    min-height: 1em;
+  }
+  .keuze-vraag {
+    font-size: 0.9rem;
+    font-weight: 500;
+    margin: 10px 0 8px;
+  }
+  .keuze-opties { display: flex; flex-direction: column; gap: 8px; }
+  .keuze-opties.twee { flex-direction: row; }
+  .keuze-opties.twee button { flex: 1; }
+  .keuze button {
+    font: inherit;
+    text-align: left;
+    background: var(--bg);
+    color: var(--text);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .keuze button:hover { border-color: var(--text); }
+  .keuze button:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+  .keuze button b {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .keuze button span {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--dim);
+    line-height: 1.4;
+    margin-top: 2px;
+  }
+  .keuze-uitkomst b {
+    display: block;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin: 10px 0 4px;
+  }
+  .keuze-uitkomst p {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--dim);
+    line-height: 1.55;
+  }
+  .keuze-uitkomst p a { color: inherit; text-underline-offset: 2px; }
+  .keuze-acties {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 18px;
+    margin-top: 12px;
+  }
+  .keuze-acties a, .keuze-acties .keuze-terug {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--dim);
+    text-decoration: none;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 1px;
+  }
+  .keuze-acties a.keuze-open { color: var(--text); border-color: var(--text); }
+  .keuze .keuze-terug {
+    background: none;
+    border: none;
+    border-bottom: 2px solid var(--border);
+    border-radius: 0;
+    padding: 0 0 1px;
+  }
+  .mode-card.gekozen {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+
   /* ── Versie: per release ophogen, valideer.py controleert het ── */
   .versie {
     text-align: center;
@@ -473,6 +575,12 @@
   <div id="open-lijst"></div>
 </section>
 
+<section class="keuze" id="keuze" aria-labelledby="keuze-kop">
+  <h2 id="keuze-kop" data-i18n="kzKop">Which count do I need?</h2>
+  <div class="keuze-pad" id="keuze-pad"></div>
+  <div id="keuze-stap" aria-live="polite"></div>
+</section>
+
 <section class="groep" aria-labelledby="grp-verkeer">
   <div class="groep-kop">
     <h2 id="grp-verkeer" data-i18n="grpTraffic">Count traffic</h2>
@@ -557,7 +665,7 @@
     <a href="bike-parking-survey.html">bike parking survey</a>
   </div>
 
-  <div class="versie">v3.75</div>
+  <div class="versie">v3.76</div>
 
 </div>
 
@@ -604,7 +712,36 @@ const i18n = {
     deskFootfallDesc: 'pedestrians per hour in a shopping street',
     deskSort:      'Archive',
     deskSortDesc:  'all your counts on a map, checked and sorted',
-    helpLink:      'Help &amp; documentation'
+    helpLink:      'Help &amp; documentation',
+    kzKop:         'Which count do I need?',
+    kzStart:       'What do you want to count?',
+    kzBeweegt:     'What moves|traffic, cyclists, pedestrians',
+    kzStaat:       'What is parked|cars and bikes',
+    kzWaar:        'Where do you count?',
+    kzVast:        'At one fixed spot|you stand still by the road',
+    kzOnderweg:    'On the move|walking or cycling along a route',
+    kzWat:         'What do you count on the way?',
+    kzSoort:       'One kind, just the total|cars, bikes, pedestrians or something of your own',
+    kzVoertuig:    'Vehicles by type and direction|five types, both directions',
+    kzVoetganger:  'Pedestrians on a shopping street|how many passers-by per hour',
+    kzWelk:        'What is parked?',
+    kzFiets:       'Bikes|also mopeds, wide bikes and wrecks',
+    kzAuto:        'Cars|on the street or in a car park',
+    kzAutoWat:     'What do you want to know?',
+    kzSnel:        'How full it is|quick: only taken or free',
+    kzVol:         'How full, and how people park|per space: correct or not, empty or special',
+    kzPlekken:     'How many spaces there are|no occupancy, the base for later counts',
+    kzUitStatic:   'Stand still and count|You stand at one spot and count everything that goes by, per vehicle type and direction. The app scales it to an hour.',
+    kzUitSimpel:   'Move and count: Simple|You count one kind of thing while you walk, the phone in your pocket. Choose <b>Simple</b> in the app.',
+    kzUitTransect: 'Move and count: Transect|You walk or cycle a route and count five vehicle types, each in two directions. Choose <b>Transect</b> in the app.',
+    kzUitWinkel:   'Move and count: Shopping street|You walk the street and tap every pedestrian who comes towards you or stands still. Choose <b>Shopping street</b> in the app; afterwards <a href="passanten.html">Footfall</a> turns it into passers-by per hour.',
+    kzUitFiets:    'Parked bikes|You walk a street or bike rack and count bikes, mopeds, wide bikes and wrecks. Each one appears on the map straight away.',
+    kzUitSnel:     'Quick count: taken or free|You walk the street and tap taken or free per side, without looking at the screen. That gives you the occupancy rate.',
+    kzUitPerVak:   'Space by space, on the map|You record every space: parked correctly or not, empty, or special (a disabled bay, say). More work, the full picture.',
+    kzUitPlekken:  'Spaces only|You map how many parking spaces there are, space by space or by eye per car park. Once, as a base: add an occupancy count and you have the occupancy rate.',
+    kzOpen:        'Open this count ›',
+    kzTerug:       '‹ back',
+    kzOpnieuw:     'start again'
   },
   nl: {
     pageTitle:     'Online Verkeersteller — Verkeers- en Parkeertellingen | telonline.org',
@@ -647,7 +784,36 @@ const i18n = {
     deskFootfallDesc: 'passanten per uur in een winkelstraat',
     deskSort:      'Archief',
     deskSortDesc:  'al je tellingen op een kaart, gecontroleerd en geordend',
-    helpLink:      'Help &amp; documentatie'
+    helpLink:      'Help &amp; documentatie',
+    kzKop:         'Welke telling kies ik?',
+    kzStart:       'Wat wil je tellen?',
+    kzBeweegt:     'Wat beweegt|verkeer, fietsers, voetgangers',
+    kzStaat:       'Wat stilstaat|geparkeerde auto\'s en fietsen',
+    kzWaar:        'Waar tel je?',
+    kzVast:        'Op één vaste plek|je staat stil langs de weg',
+    kzOnderweg:    'Onderweg|lopend of fietsend, langs een route',
+    kzWat:         'Wat tel je onderweg?',
+    kzSoort:       'Eén soort, alleen het totaal|auto\'s, fietsers, voetgangers of iets eigens',
+    kzVoertuig:    'Voertuigen per soort en richting|vijf soorten, beide richtingen',
+    kzVoetganger:  'Voetgangers in een winkelstraat|hoeveel passanten per uur',
+    kzWelk:        'Wat staat er geparkeerd?',
+    kzFiets:       'Fietsen|ook brommers, brede fietsen en wrakken',
+    kzAuto:        'Auto\'s|langs de straat of op een terrein',
+    kzAutoWat:     'Wat wil je weten?',
+    kzSnel:        'Hoe vol het is|snel: alleen bezet of leeg',
+    kzVol:         'Hoe vol, en hoe er geparkeerd wordt|per plek: goed of fout, leeg of bijzonder',
+    kzPlekken:     'Hoeveel plekken er zijn|zonder bezetting, de basis voor later',
+    kzUitStatic:   'Stilstaand tellen|Je staat op één plek en telt alles wat langskomt, per voertuigsoort en per richting. De app rekent het om naar een uur.',
+    kzUitSimpel:   'Tellen in beweging: Simpel|Je telt onderweg één soort, met de telefoon in je zak. Kies in de app <b>Simpel</b>.',
+    kzUitTransect: 'Tellen in beweging: Transect|Je loopt of fietst een route en telt vijf voertuigsoorten, elk in twee richtingen. Kies in de app <b>Transect</b>.',
+    kzUitWinkel:   'Tellen in beweging: Winkelstraat|Je loopt de straat en tikt elke voetganger die je tegemoet komt of stilstaat. Kies in de app <b>Winkelstraat</b>; daarna rekent <a href="passanten.html">Passanten</a> het om naar passanten per uur.',
+    kzUitFiets:    'Geparkeerde fietsen|Je loopt langs een straat of stalling en telt fietsen, brommers, brede fietsen en wrakken. Elke waarneming staat meteen op de kaart.',
+    kzUitSnel:     'Snel tellen: bezet of leeg|Je loopt de straat en tikt per kant bezet of leeg, zonder naar het scherm te kijken. Dat geeft de bezettingsgraad.',
+    kzUitPerVak:   'Per vak, op de kaart|Je legt elke plek vast: goed of fout geparkeerd, leeg, of bijzonder (zoals een gehandicaptenplek). Meer werk, het hele beeld.',
+    kzUitPlekken:  'Alleen de plekken|Je brengt in kaart hoeveel parkeerplaatsen er zijn, per vak of op het oog per terrein. Eén keer, als basis: met een bezettingstelling erbij heb je de bezettingsgraad.',
+    kzOpen:        'Open deze telling ›',
+    kzTerug:       '‹ terug',
+    kzOpnieuw:     'opnieuw'
   }
 };
 
@@ -677,6 +843,7 @@ function setLanguage(lang) {
   if (intro) intro.setAttribute('href', lang === 'nl' ? 'over.html' : 'about.html');
   toonOpenTellingen(lang);
   toonTeller(lang);
+  toonKeuze(lang);
 }
 
 // ── Teller (v3.37) ────────────────────────────────────────────────────────
@@ -767,6 +934,80 @@ function toonOpenTellingen(lang) {
     return '<a href="' + pad + '"><b>' + naam + '</b><span>' + wat + '</span></a>';
   }).join('');
 }
+
+// ── Keuzehulp (v3.76) ─────────────────────────────────────────────────────
+// Jay: "Begin dan bij: wat wil ik tellen? Alles dat beweegt, alles wat
+// stilstaat, en dan verder." Een boompje van vragen; elk blad wijst een kaart
+// hieronder aan (op zijn href) en zet die in de verf. Teksten staan in i18n als
+// 'titel|uitleg'. Pocket kent alleen #parkeren als directe ingang; voor de
+// andere modi zegt de uitleg welke knop je in de app kiest.
+var KEUZE_BOOM = {
+  start:    { vraag: 'kzStart',   opties: [['kzBeweegt', 'beweegt'], ['kzStaat', 'staat']] },
+  beweegt:  { vraag: 'kzWaar',    opties: [['kzVast', '=static'], ['kzOnderweg', 'onderweg']] },
+  onderweg: { vraag: 'kzWat',     opties: [['kzSoort', '=simpel'], ['kzVoertuig', '=transect'], ['kzVoetganger', '=winkel']] },
+  staat:    { vraag: 'kzWelk',    opties: [['kzFiets', '=fiets'], ['kzAuto', 'auto']] },
+  auto:     { vraag: 'kzAutoWat', opties: [['kzSnel', '=snel'], ['kzVol', '=pervak'], ['kzPlekken', '=plekken']] }
+};
+var KEUZE_UIT = {
+  static:   { tekst: 'kzUitStatic',   href: 'traffic_counter.html' },
+  simpel:   { tekst: 'kzUitSimpel',   href: 'pocket_count.html' },
+  transect: { tekst: 'kzUitTransect', href: 'pocket_count.html' },
+  winkel:   { tekst: 'kzUitWinkel',   href: 'pocket_count.html' },
+  fiets:    { tekst: 'kzUitFiets',    href: 'fietsparkeren.html' },
+  snel:     { tekst: 'kzUitSnel',     href: 'pocket_count.html#parkeren' },
+  pervak:   { tekst: 'kzUitPerVak',   href: 'parkeertelling.html' },
+  plekken:  { tekst: 'kzUitPlekken',  href: 'capaciteitstelling.html' }
+};
+var KEUZE_PAD = [];   // gekozen opties: [sleutel van de tekst, doel]
+
+function keuzeDeel(dict, sleutel, i) { return String(dict[sleutel] || '').split('|')[i] || ''; }
+
+function toonKeuze(lang) {
+  var dict = i18n[lang] || i18n.en;
+  var stap = document.getElementById('keuze-stap');
+  if (!stap) return;
+  document.getElementById('keuze-pad').textContent =
+    KEUZE_PAD.map(function (k) { return keuzeDeel(dict, k[0], 0); }).join(' \u203a ');
+  document.querySelectorAll('.mode-card.gekozen').forEach(function (a) { a.classList.remove('gekozen'); });
+  var laatste = KEUZE_PAD.length ? KEUZE_PAD[KEUZE_PAD.length - 1][1] : 'start';
+  var terug = KEUZE_PAD.length
+    ? '<div class="keuze-acties"><button type="button" class="keuze-terug" data-keuze="terug">' + dict.kzTerug + '</button>' +
+      (KEUZE_PAD.length > 1 ? '<button type="button" class="keuze-terug" data-keuze="opnieuw">' + dict.kzOpnieuw + '</button>' : '') + '</div>'
+    : '';
+  if (laatste.charAt(0) === '=') {
+    var uit = KEUZE_UIT[laatste.slice(1)];
+    var kaart = document.querySelector('a.mode-card[href="' + uit.href + '"]');
+    if (kaart) kaart.classList.add('gekozen');
+    stap.innerHTML = '<div class="keuze-uitkomst"><b>' + keuzeDeel(dict, uit.tekst, 0) + '</b><p>' +
+      keuzeDeel(dict, uit.tekst, 1) + '</p></div>' +
+      terug.replace('<div class="keuze-acties">', '<div class="keuze-acties"><a class="keuze-open" href="' + uit.href + '">' + dict.kzOpen + '</a>');
+    return;
+  }
+  var knoop = KEUZE_BOOM[laatste];
+  stap.innerHTML = '<div class="keuze-vraag">' + dict[knoop.vraag] + '</div>' +
+    '<div class="keuze-opties' + (knoop.opties.length === 2 && laatste === 'start' ? ' twee' : '') + '">' +
+    knoop.opties.map(function (o, i) {
+      return '<button type="button" data-keuze="' + i + '"><b>' + keuzeDeel(dict, o[0], 0) + '</b><span>' +
+        keuzeDeel(dict, o[0], 1) + '</span></button>';
+    }).join('') + '</div>' + terug;
+}
+
+document.getElementById('keuze-stap').addEventListener('click', function (e) {
+  var knop = e.target.closest('button[data-keuze]');
+  if (!knop) return;
+  var wat = knop.dataset.keuze;
+  if (wat === 'terug') KEUZE_PAD.pop();
+  else if (wat === 'opnieuw') KEUZE_PAD = [];
+  else {
+    var laatste = KEUZE_PAD.length ? KEUZE_PAD[KEUZE_PAD.length - 1][1] : 'start';
+    KEUZE_PAD.push(KEUZE_BOOM[laatste].opties[+wat]);
+  }
+  var lang = document.documentElement.lang === 'nl' ? 'nl' : 'en';
+  toonKeuze(lang);
+  // Focus terug in de keuzehulp, anders staat hij op een knop die er niet meer is.
+  var eerste = document.querySelector('#keuze-stap button, #keuze-stap a');
+  if (eerste) eerste.focus({ preventScroll: true });
+});
 
 document.querySelectorAll('.lang-btn').forEach(function(btn) {
   btn.addEventListener('click', function() {
