@@ -14,6 +14,11 @@ dan verder."
   D. Van taal wisselen midden in de boom houdt de stap vast en vertaalt hem.
   E. Toetsenbord: na een keuze staat de focus in de keuzehulp.
   F. Geen fouten in de console.
+  H. Voor je begint (v3.78, Jay: "Aan de nieuwe gebruiker wordt locatie toegang
+     gevraagd. Dat moet de exacte locatie zijn. verder basics, zoals na afloop de
+     zip bewaren"): elke uitkomst heeft de lijst, met eerst de locatie (Exacte
+     locatie / Precise Location) en als laatste de ZIP; parkeertelling en
+     fietsparkeren ook de schermrotatie.
   G. Indeling (v3.77, Jay: "Het keuze menu is voor de beginners, de knoppen zijn
      voor de frequente gebruiker"): de zes veld-apps als tegels, twee naast
      elkaar; de keuzehulp onder de knoppen; op een breed scherm veld en bureau
@@ -54,7 +59,9 @@ STAND = """(()=>({
   vraag: (document.querySelector('.keuze-vraag')||{}).textContent||null,
   knoppen: document.querySelectorAll('#keuze-stap .keuze-opties button').length,
   pad: document.getElementById('keuze-pad').textContent,
-  focus: !!document.activeElement.closest('#keuze')
+  focus: !!document.activeElement.closest('#keuze'),
+  basis: [...document.querySelectorAll('#keuze-stap .keuze-basis li')].map(li=>li.textContent),
+  basisKop: (document.querySelector('#keuze-stap .keuze-basis h3')||{}).textContent||null
 }))()"""
 
 def kies(pg, i):
@@ -87,6 +94,15 @@ with sync_playwright() as p:
                 eis('A ' + naam + ': uitleg noemt de modus ' + modus, modus in s['uitleg'], s['uitleg'])
             eis('B ' + naam + ': pad heeft %d stappen' % len(pad), s['pad'].count('\u203a') == len(pad) - 1 and s['pad'], s['pad'])
             eis('E ' + naam + ': focus in de keuzehulp', s['focus'])
+            kantel = href in ('parkeertelling.html', 'fietsparkeren.html')
+            b_ = s['basis']
+            eis('H ' + naam + ': voor je begint, %d punten' % (3 if kantel else 2),
+                len(b_) == (3 if kantel else 2) and s['basisKop'] == ('Voor je begint' if taal == 'nl' else 'Before you start'), (s['basisKop'], b_))
+            eis('H ' + naam + ': eerst de exacte locatie',
+                bool(b_) and ('Exacte locatie' if taal == 'nl' else 'Precise Location') in b_[0], b_[:1])
+            eis('H ' + naam + ': als laatste de ZIP', bool(b_) and 'ZIP' in b_[-1], b_[-1:])
+            if kantel:
+                eis('H ' + naam + ': schermrotatie', ('schermrotatie' if taal == 'nl' else 'screen rotation') in b_[1], b_[1])
         # C. terug en opnieuw
         pg.reload(); kies(pg, 1); kies(pg, 1); kies(pg, 2)
         pg.locator('#keuze-stap button[data-keuze="terug"]').click()

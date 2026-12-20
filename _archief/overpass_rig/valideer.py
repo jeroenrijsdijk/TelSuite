@@ -19,8 +19,8 @@ NIEUW_DIR = os.environ.get('VALIDEER_NIEUW', '/home/claude/build')
 ZONDER_RELEASE = os.environ.get('VALIDEER_ZONDER_RELEASE') == '1'
 # Per release bijwerken. RELEASE moet overeenkomen met index.html, de stand van
 # zaken en de naam van de overdracht; zie de sectie 'releasenummer' onderaan.
-RELEASE = 'v3.77'
-# v3.77: voorpagina opnieuw ingedeeld (tegels, veld en bureau naast elkaar), Uitgebreid tellen.
+RELEASE = 'v3.78'
+# v3.78: keuzehulp en handleiding: voor je begint (exacte locatie, schermrotatie, ZIP bewaren).
 VERWACHT_GEWIJZIGD = {'index.html', 'traffic_counter_help.html'}
 VERWACHT_VERWIJDERD = set()
 
