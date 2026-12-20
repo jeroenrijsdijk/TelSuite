@@ -448,6 +448,30 @@
     line-height: 1.55;
   }
   .keuze-uitkomst p a { color: inherit; text-underline-offset: 2px; }
+  /* v3.78: voor je begint, in de uitkomst */
+  .keuze-basis {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .keuze-basis h3 {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .keuze-basis ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .keuze-basis li {
+    position: relative;
+    padding-left: 18px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--dim);
+    line-height: 1.5;
+  }
+  .keuze-basis li::before { content: '\2713'; position: absolute; left: 0; color: var(--text); font-weight: 700; }
+  .keuze-basis b { color: var(--text); }
   .keuze-acties {
     display: flex;
     flex-wrap: wrap;
@@ -678,7 +702,7 @@
     <a href="bike-parking-survey.html">bike parking survey</a>
   </div>
 
-  <div class="versie">v3.77</div>
+  <div class="versie">v3.78</div>
 
 </div>
 
@@ -752,6 +776,10 @@ const i18n = {
     kzUitSnel:     'Quick count|You walk the street and tap taken or free per side, without looking at the screen. That gives you the occupancy rate.',
     kzUitPerVak:   'Detailed count|You count more intensively and in more detail: per space parked correctly or not, empty, or special (a disabled bay, say). Each observation appears on the map straight away.',
     kzUitPlekken:  'Spaces only|You map how many parking spaces there are, space by space or by eye per car park. Once, as a base: add an occupancy count and you have the occupancy rate.',
+    kzBasis:       'Before you start',
+    kzLocatie:     '<b>Location:</b> allow it, with precise location. iPhone with Safari: Settings › Privacy &amp; Security › Location Services › Safari Websites › <em>Precise Location</em> on. Android: choose <em>Precise</em>.',
+    kzZip:         '<b>Afterwards:</b> Stop and save the ZIP (iPhone: <em>Save to Files</em>). Until then the count is only in your phone\'s emergency storage.',
+    kzKantel:      '<b>Counting by tilting:</b> lock the screen rotation first, or the screen turns with the phone.',
     kzOpen:        'Open this count ›',
     kzTerug:       '‹ back',
     kzOpnieuw:     'start again'
@@ -824,6 +852,10 @@ const i18n = {
     kzUitSnel:     'Snel tellen|Je loopt de straat en tikt per kant bezet of leeg, zonder naar het scherm te kijken. Dat geeft de bezettingsgraad.',
     kzUitPerVak:   'Uitgebreid tellen|Je telt intensiever en met meer detail: per plek goed of fout geparkeerd, leeg, of bijzonder (zoals een gehandicaptenplek). Elke waarneming staat meteen op de kaart.',
     kzUitPlekken:  'Alleen de plekken|Je brengt in kaart hoeveel parkeerplaatsen er zijn, per vak of op het oog per terrein. Eén keer, als basis: met een bezettingstelling erbij heb je de bezettingsgraad.',
+    kzBasis:       'Voor je begint',
+    kzLocatie:     '<b>Locatie:</b> sta het toe, met exacte locatie. iPhone met Safari: Instellingen › Privacy en beveiliging › Locatievoorzieningen › Safari-websites › <em>Exacte locatie</em> aan. Android: kies <em>Nauwkeurig</em>.',
+    kzZip:         '<b>Na afloop:</b> Stop en bewaar de ZIP (iPhone: <em>Bewaar in Bestanden</em>). Tot dan staat de telling alleen in de noodopslag van je telefoon.',
+    kzKantel:      '<b>Tel je met kantelen:</b> zet eerst de schermrotatie vast, anders draait het scherm mee.',
     kzOpen:        'Open deze telling ›',
     kzTerug:       '‹ terug',
     kzOpnieuw:     'opnieuw'
@@ -966,11 +998,15 @@ var KEUZE_UIT = {
   simpel:   { tekst: 'kzUitSimpel',   href: 'pocket_count.html' },
   transect: { tekst: 'kzUitTransect', href: 'pocket_count.html' },
   winkel:   { tekst: 'kzUitWinkel',   href: 'pocket_count.html' },
-  fiets:    { tekst: 'kzUitFiets',    href: 'fietsparkeren.html' },
+  fiets:    { tekst: 'kzUitFiets',    href: 'fietsparkeren.html', extra: ['kzKantel'] },
   snel:     { tekst: 'kzUitSnel',     href: 'pocket_count.html#parkeren' },
-  pervak:   { tekst: 'kzUitPerVak',   href: 'parkeertelling.html' },
+  pervak:   { tekst: 'kzUitPerVak',   href: 'parkeertelling.html', extra: ['kzKantel'] },
   plekken:  { tekst: 'kzUitPlekken',  href: 'capaciteitstelling.html' }
 };
+// v3.78, Jay: "Aan de nieuwe gebruiker wordt locatie toegang gevraagd. Dat moet de
+// exacte locatie zijn. verder basics, zoals na afloop de zip bewaren, kunnen we
+// toevoegen aan de keuzehulp." Elke uitkomst krijgt KEUZE_BASIS, plus zijn extra.
+var KEUZE_BASIS = ['kzLocatie', 'kzZip'];
 var KEUZE_PAD = [];   // gekozen opties: [sleutel van de tekst, doel]
 
 function keuzeDeel(dict, sleutel, i) { return String(dict[sleutel] || '').split('|')[i] || ''; }
@@ -991,8 +1027,11 @@ function toonKeuze(lang) {
     var uit = KEUZE_UIT[laatste.slice(1)];
     var kaart = document.querySelector('a.mode-card[href="' + uit.href + '"]');
     if (kaart) kaart.classList.add('gekozen');
+    var basis = KEUZE_BASIS.slice(0, 1).concat(uit.extra || [], KEUZE_BASIS.slice(1));
     stap.innerHTML = '<div class="keuze-uitkomst"><b>' + keuzeDeel(dict, uit.tekst, 0) + '</b><p>' +
       keuzeDeel(dict, uit.tekst, 1) + '</p></div>' +
+      '<div class="keuze-basis"><h3>' + dict.kzBasis + '</h3><ul>' +
+      basis.map(function (k) { return '<li>' + dict[k] + '</li>'; }).join('') + '</ul></div>' +
       terug.replace('<div class="keuze-acties">', '<div class="keuze-acties"><a class="keuze-open" href="' + uit.href + '">' + dict.kzOpen + '</a>');
     return;
   }
