@@ -127,7 +127,7 @@
     background: var(--panel);
     border: 3px solid var(--border);
     border-radius: 12px;
-    padding: 28px 24px;
+    padding: 14px 12px 14px 20px;     /* v3.77: tegel, was 28px 24px */
     transition: border-color 0.15s, transform 0.1s, box-shadow 0.15s;
     position: relative;
     overflow: hidden;
@@ -137,7 +137,7 @@
     content: '';
     position: absolute;
     top: 0; left: 0;
-    width: 8px;
+    width: 6px;
     height: 100%;
     background: var(--accent);
   }
@@ -183,6 +183,31 @@
     gap: 16px;
   }
   .groep + .groep { margin-top: 18px; }
+  /* v3.77: de veld-apps als tegels, twee naast elkaar. Jay: "Het keuze menu is
+     voor de beginners, de knoppen zijn voor de frequente gebruiker." */
+  .tegels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .groep { gap: 10px; }
+
+  /* ── Indeling (v3.77): op een breed scherm veld en bureau naast elkaar ── */
+  .kolommen, .kolom { display: flex; flex-direction: column; gap: 16px; }
+  .kolom + .kolom { margin-top: 18px; }
+  @media (min-width: 900px) {
+    .wrap { max-width: 980px; }
+    .title-block, .intro-note, .teller, .intro-link, .open-tellingen {
+      width: 100%; max-width: 560px; align-self: center;
+    }
+    .kolommen {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 36px;
+      align-items: start;
+    }
+    .kolom + .kolom { margin-top: 0; }
+  }
   .groep-kop {
     display: flex;
     align-items: baseline;
@@ -297,45 +322,29 @@
   }
 
   .mode-label {
-    font-size: 0.62rem;
+    font-size: 0.58rem;
     font-weight: 700;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     color: var(--accent);
     margin-bottom: 6px;
   }
 
   .mode-title {
-    font-size: 1.55rem;
+    font-size: 1.05rem;
     font-weight: 700;
-    letter-spacing: 2px;
+    letter-spacing: 1px;
     text-transform: uppercase;
     color: var(--text);
     line-height: 1.15;
-    margin-bottom: 10px;
+    margin-bottom: 4px;
   }
 
   .mode-desc {
-    font-size: 0.82rem;
+    font-size: 0.74rem;
     font-weight: 500;
     color: var(--dim);
-    line-height: 1.6;
-  }
-
-  .mode-arrow {
-    position: absolute;
-    right: 20px;
-    top: 50%;
-    transform: translateY(-50%);
-    font-size: 1.6rem;
-    color: var(--border);
-    transition: color 0.15s, right 0.15s;
-    font-family: 'Share Tech Mono', monospace;
-  }
-
-  .mode-card:hover .mode-arrow {
-    color: var(--accent);
-    right: 16px;
+    line-height: 1.4;
   }
 
   /* ── Help link ── */
@@ -575,32 +584,28 @@
   <div id="open-lijst"></div>
 </section>
 
-<section class="keuze" id="keuze" aria-labelledby="keuze-kop">
-  <h2 id="keuze-kop" data-i18n="kzKop">Which count do I need?</h2>
-  <div class="keuze-pad" id="keuze-pad"></div>
-  <div id="keuze-stap" aria-live="polite"></div>
-</section>
-
+<div class="kolommen">
+<div class="kolom">
 <section class="groep" aria-labelledby="grp-verkeer">
   <div class="groep-kop">
     <h2 id="grp-verkeer" data-i18n="grpTraffic">Count traffic</h2>
     <p data-i18n="grpTrafficSub">what goes by</p>
   </div>
+  <div class="tegels">
 
   <a class="mode-card static-card" href="traffic_counter.html">
     <div class="mode-label" data-i18n="staticLabel">Static mode</div>
-    <div class="mode-title" data-i18n="staticTitle">Stand Still<br>and Count</div>
-    <div class="mode-desc" data-i18n="staticDesc">Fixed location at the roadside. One GPS fix. Counts per vehicle type and direction, with hourly extrapolation.</div>
-    <div class="mode-arrow">&gt;</div>
+    <div class="mode-title" data-i18n="staticTitle">Stand still and count</div>
+    <div class="mode-desc" data-i18n="staticDesc">fixed spot, per direction</div>
   </a>
 
   <a class="mode-card" href="pocket_count.html" style="--accent:#d4007a;">
     <style>.mode-card[href="pocket_count.html"]:hover { border-color:#d4007a; box-shadow:0 4px 20px rgba(212,0,122,0.12); }</style>
     <div class="mode-label" data-i18n="pocketLabel">Pocket — three modes</div>
-    <div class="mode-title" data-i18n="pocketTitle">Move and<br>Count</div>
-    <div class="mode-desc" data-i18n="pocketDesc">Three modes in one tool: tap-anywhere simple counting with the phone in your pocket, directional transect counts per vehicle type, or moving-observer pedestrian flow on a shopping street. GPS-snapped to the road network; exports a ZIP.</div>
-    <div class="mode-arrow">&gt;</div>
+    <div class="mode-title" data-i18n="pocketTitle">Move and count</div>
+    <div class="mode-desc" data-i18n="pocketDesc">simple, transect, shopping street</div>
   </a>
+  </div>
 </section>
 
 <section class="groep" aria-labelledby="grp-parkeren">
@@ -608,37 +613,37 @@
     <h2 id="grp-parkeren" data-i18n="grpParking">Count parking</h2>
     <p data-i18n="grpParkingSub">what is parked</p>
   </div>
+  <div class="tegels">
 
   <a class="mode-card pkpark-card" href="pocket_count.html#parkeren">
     <div class="mode-label" data-i18n="pkparkLabel">Pocket — parking</div>
-    <div class="mode-title" data-i18n="pkparkTitle">Quick count:<br>taken or free</div>
-    <div class="mode-desc" data-i18n="pkparkDesc">Walk a street and tap per side: taken or free. Four big tiles and a click sound, so your eyes stay on the street. Afterwards the reconstruction puts every tap on the right side of the road.</div>
-    <div class="mode-arrow">&gt;</div>
+    <div class="mode-title" data-i18n="pkparkTitle">Quick count</div>
+    <div class="mode-desc" data-i18n="pkparkDesc">taken or free, per side</div>
   </a>
 
   <a class="mode-card parking-card" href="parkeertelling.html">
     <div class="mode-label" data-i18n="parkingLabel">Car parking survey</div>
-    <div class="mode-title" data-i18n="parkingTitle">Space by space,<br>on the map</div>
-    <div class="mode-desc" data-i18n="parkingDesc">For a full survey: every space parked correctly or not, empty or special, per side of the street. Each observation appears on the map straight away, on the side where it is.</div>
-    <div class="mode-arrow">&gt;</div>
+    <div class="mode-title" data-i18n="parkingTitle">Detailed count</div>
+    <div class="mode-desc" data-i18n="parkingDesc">correct or not, special spaces</div>
   </a>
 
   <a class="mode-card bike-card" href="fietsparkeren.html">
     <div class="mode-label" data-i18n="bikeLabel">Bike parking</div>
-    <div class="mode-title" data-i18n="bikeTitle">Parked<br>bikes</div>
-    <div class="mode-desc" data-i18n="bikeDesc">Walk a street or bike rack and count bikes, mopeds, wide bikes and wrecks. Each observation appears on the map straight away.</div>
-    <div class="mode-arrow">&gt;</div>
+    <div class="mode-title" data-i18n="bikeTitle">Parked bikes</div>
+    <div class="mode-desc" data-i18n="bikeDesc">bikes, mopeds, wrecks</div>
   </a>
 
   <a class="mode-card" href="capaciteitstelling.html" style="--accent:#8e44ad;">
     <style>.mode-card[href="capaciteitstelling.html"]:hover { border-color:#8e44ad; box-shadow:0 4px 20px rgba(142,68,173,0.12); }</style>
     <div class="mode-label" data-i18n="capacityLabel">Capacity</div>
-    <div class="mode-title" data-i18n="capacityTitle">Spaces<br>only</div>
-    <div class="mode-desc" data-i18n="capacityDesc">Map how many parking spaces there are: space by space along the street, or by eye per car park. No occupancy — the base map for later counts.</div>
-    <div class="mode-arrow">&gt;</div>
+    <div class="mode-title" data-i18n="capacityTitle">Spaces only</div>
+    <div class="mode-desc" data-i18n="capacityDesc">capacity, no occupancy</div>
   </a>
+  </div>
 </section>
+</div>
 
+<div class="kolom">
 <section class="groep" aria-labelledby="grp-bureau">
   <div class="groep-kop">
     <h2 id="grp-bureau" data-i18n="grpDesk">At your desk</h2>
@@ -654,6 +659,14 @@
   </nav>
 </section>
 
+<section class="keuze" id="keuze" aria-labelledby="keuze-kop">
+  <h2 id="keuze-kop" data-i18n="kzKop">Which count do I need?</h2>
+  <div class="keuze-pad" id="keuze-pad"></div>
+  <div id="keuze-stap" aria-live="polite"></div>
+</section>
+</div>
+</div>
+
   <div class="help-link">
     <a href="traffic_counter_help.html" data-i18n="helpLink">Help &amp; documentation</a>
     &nbsp;&middot;&nbsp; <a href="privacy.html">Privacy</a>
@@ -665,7 +678,7 @@
     <a href="bike-parking-survey.html">bike parking survey</a>
   </div>
 
-  <div class="versie">v3.76</div>
+  <div class="versie">v3.77</div>
 
 </div>
 
@@ -679,11 +692,11 @@ const i18n = {
     sub:           'Online traffic counting — choose your mode',
     introNote:     'Standalone traffic-counting tools — each runs entirely in your browser. No install, no account; your counts stay on your device. Map, road and street-name services do see where you count — <a href="privacy.html">privacy</a>.',
     staticLabel:   'Static mode',
-    staticTitle:   'Stand Still<br>and Count',
-    staticDesc:    'Fixed location at the roadside. One GPS fix. Counts per vehicle type and direction, with hourly extrapolation.',
+    staticTitle:   'Stand still and count',
+    staticDesc:    'fixed spot, per direction',
     pocketLabel:   'Pocket — three modes',
-    pocketTitle:   'Move and<br>Count',
-    pocketDesc:    'Three modes in one tool: tap-anywhere simple counting with the phone in your pocket, directional transect counts per vehicle type, or moving-observer pedestrian flow on a shopping street. GPS-snapped to the road network; exports a ZIP.',
+    pocketTitle:   'Move and count',
+    pocketDesc:    'simple, transect, shopping street',
     grpTraffic:    'Count traffic',
     grpTrafficSub: 'what goes by',
     grpParking:    'Count parking',
@@ -691,17 +704,17 @@ const i18n = {
     grpDesk:       'At your desk',
     grpDeskSub:    'before and after fieldwork',
     pkparkLabel:   'Pocket — parking',
-    pkparkTitle:   'Quick count:<br>taken or free',
-    pkparkDesc:    'Walk a street and tap per side: taken or free. Four big tiles and a click sound, so your eyes stay on the street. Afterwards the reconstruction puts every tap on the right side of the road.',
+    pkparkTitle:   'Quick count',
+    pkparkDesc:    'taken or free, per side',
     parkingLabel:  'Car parking survey',
-    parkingTitle:  'Space by space,<br>on the map',
-    parkingDesc:   'For a full survey: every space parked correctly or not, empty or special, per side of the street. Each observation appears on the map straight away, on the side where it is.',
+    parkingTitle:  'Detailed count',
+    parkingDesc:   'correct or not, special spaces',
     bikeLabel:     'Bike parking',
-    bikeTitle:     'Parked<br>bikes',
-    bikeDesc:      'Walk a street or bike rack and count bikes, mopeds, wide bikes and wrecks. Each observation appears on the map straight away.',
+    bikeTitle:     'Parked bikes',
+    bikeDesc:      'bikes, mopeds, wrecks',
     capacityLabel: 'Capacity',
-    capacityTitle: 'Spaces<br>only',
-    capacityDesc:  'Map how many parking spaces there are: space by space along the street, or by eye per car park. No occupancy — the base map for later counts.',
+    capacityTitle: 'Spaces only',
+    capacityDesc:  'capacity, no occupancy',
     deskPlan:      'Plan',
     deskPlanDesc:  'routes and coverage, before you go',
     deskRecon:     'Reconstruct',
@@ -736,8 +749,8 @@ const i18n = {
     kzUitTransect: 'Move and count: Transect|You walk or cycle a route and count five vehicle types, each in two directions. Choose <b>Transect</b> in the app.',
     kzUitWinkel:   'Move and count: Shopping street|You walk the street and tap every pedestrian who comes towards you or stands still. Choose <b>Shopping street</b> in the app; afterwards <a href="passanten.html">Footfall</a> turns it into passers-by per hour.',
     kzUitFiets:    'Parked bikes|You walk a street or bike rack and count bikes, mopeds, wide bikes and wrecks. Each one appears on the map straight away.',
-    kzUitSnel:     'Quick count: taken or free|You walk the street and tap taken or free per side, without looking at the screen. That gives you the occupancy rate.',
-    kzUitPerVak:   'Space by space, on the map|You record every space: parked correctly or not, empty, or special (a disabled bay, say). More work, the full picture.',
+    kzUitSnel:     'Quick count|You walk the street and tap taken or free per side, without looking at the screen. That gives you the occupancy rate.',
+    kzUitPerVak:   'Detailed count|You count more intensively and in more detail: per space parked correctly or not, empty, or special (a disabled bay, say). Each observation appears on the map straight away.',
     kzUitPlekken:  'Spaces only|You map how many parking spaces there are, space by space or by eye per car park. Once, as a base: add an occupancy count and you have the occupancy rate.',
     kzOpen:        'Open this count ›',
     kzTerug:       '‹ back',
@@ -752,10 +765,10 @@ const i18n = {
     introNote:     'Standalone verkeerstellingen — alles draait in je browser. Geen installatie, geen account; je tellingen blijven op je toestel. De diensten voor kaart, wegennet en straatnaam zien wel waar je telt — <a href="privacy.html">privacy</a>.',
     staticLabel:   'Stilstaan aan de wegkant',
     staticTitle:   'Stilstaand tellen',
-    staticDesc:    'Vaste locatie langs de weg. Eén GPS-fix. Tellingen per voertuigtype en richting, met extrapolatie naar een uur.',
+    staticDesc:    'vaste plek, per richting',
     pocketLabel:   'Pocket — drie modi',
     pocketTitle:   'Tellen in beweging',
-    pocketDesc:    'Drie modi in één tool: simpel tikken met de telefoon in je zak, transect-tellingen per voertuigtype en richting, of voetgangersstroom in een winkelstraat. Gesnapt op het wegennet; exporteert een ZIP.',
+    pocketDesc:    'simpel, transect, winkelstraat',
     grpTraffic:    'Verkeer tellen',
     grpTrafficSub: 'wat komt er langs',
     grpParking:    'Parkeren tellen',
@@ -763,17 +776,17 @@ const i18n = {
     grpDesk:       'Achter je bureau',
     grpDeskSub:    'voor en na het veldwerk',
     pkparkLabel:   'Pocket — parkeren',
-    pkparkTitle:   'Snel tellen:<br>bezet of leeg',
-    pkparkDesc:    'Loop een straat en tik per kant: bezet of leeg. Vier grote vlakken en een tikgeluid, zodat je ogen op straat blijven. Achteraf zet de reconstructie elke tik aan de goede kant van de weg.',
+    pkparkTitle:   'Snel tellen',
+    pkparkDesc:    'bezet of leeg, per kant',
     parkingLabel:  "Parkeertelling auto's",
-    parkingTitle:  'Per vak,<br>op de kaart',
-    parkingDesc:   'Voor een volledige telling: per plek goed of fout geparkeerd, leeg of bijzonder, per kant van de straat. Elke waarneming staat meteen op de kaart, aan de kant waar hij staat.',
+    parkingTitle:  'Uitgebreid tellen',
+    parkingDesc:   'goed of fout, bijzondere plekken',
     bikeLabel:     'Fietsparkeren',
-    bikeTitle:     'Geparkeerde<br>fietsen',
-    bikeDesc:      'Loop een straat of stalling en tel fietsen, brommers, brede fietsen en wrakken. Elke waarneming staat meteen op de kaart.',
+    bikeTitle:     'Geparkeerde fietsen',
+    bikeDesc:      'fietsen, brommers, wrakken',
     capacityLabel: 'Capaciteit',
-    capacityTitle: 'Alleen<br>de plekken',
-    capacityDesc:  'Breng in kaart hoeveel parkeerplaatsen er zijn: per vak langs de straat, of op het oog per parkeerterrein. Geen bezetting — de basiskaart voor latere tellingen.',
+    capacityTitle: 'Alleen de plekken',
+    capacityDesc:  'capaciteit, zonder bezetting',
     deskPlan:      'Plannen',
     deskPlanDesc:  'routes en dekking, vooraf',
     deskRecon:     'Reconstrueren',
@@ -808,8 +821,8 @@ const i18n = {
     kzUitTransect: 'Tellen in beweging: Transect|Je loopt of fietst een route en telt vijf voertuigsoorten, elk in twee richtingen. Kies in de app <b>Transect</b>.',
     kzUitWinkel:   'Tellen in beweging: Winkelstraat|Je loopt de straat en tikt elke voetganger die je tegemoet komt of stilstaat. Kies in de app <b>Winkelstraat</b>; daarna rekent <a href="passanten.html">Passanten</a> het om naar passanten per uur.',
     kzUitFiets:    'Geparkeerde fietsen|Je loopt langs een straat of stalling en telt fietsen, brommers, brede fietsen en wrakken. Elke waarneming staat meteen op de kaart.',
-    kzUitSnel:     'Snel tellen: bezet of leeg|Je loopt de straat en tikt per kant bezet of leeg, zonder naar het scherm te kijken. Dat geeft de bezettingsgraad.',
-    kzUitPerVak:   'Per vak, op de kaart|Je legt elke plek vast: goed of fout geparkeerd, leeg, of bijzonder (zoals een gehandicaptenplek). Meer werk, het hele beeld.',
+    kzUitSnel:     'Snel tellen|Je loopt de straat en tikt per kant bezet of leeg, zonder naar het scherm te kijken. Dat geeft de bezettingsgraad.',
+    kzUitPerVak:   'Uitgebreid tellen|Je telt intensiever en met meer detail: per plek goed of fout geparkeerd, leeg, of bijzonder (zoals een gehandicaptenplek). Elke waarneming staat meteen op de kaart.',
     kzUitPlekken:  'Alleen de plekken|Je brengt in kaart hoeveel parkeerplaatsen er zijn, per vak of op het oog per terrein. Eén keer, als basis: met een bezettingstelling erbij heb je de bezettingsgraad.',
     kzOpen:        'Open deze telling ›',
     kzTerug:       '‹ terug',
@@ -938,7 +951,7 @@ function toonOpenTellingen(lang) {
 // ── Keuzehulp (v3.76) ─────────────────────────────────────────────────────
 // Jay: "Begin dan bij: wat wil ik tellen? Alles dat beweegt, alles wat
 // stilstaat, en dan verder." Een boompje van vragen; elk blad wijst een kaart
-// hieronder aan (op zijn href) en zet die in de verf. Teksten staan in i18n als
+// (sinds v3.77 erboven, als tegel) aan (op zijn href) en zet die in de verf. Teksten staan in i18n als
 // 'titel|uitleg'. Pocket kent alleen #parkeren als directe ingang; voor de
 // andere modi zegt de uitleg welke knop je in de app kiest.
 var KEUZE_BOOM = {

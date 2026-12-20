@@ -14,6 +14,11 @@ dan verder."
   D. Van taal wisselen midden in de boom houdt de stap vast en vertaalt hem.
   E. Toetsenbord: na een keuze staat de focus in de keuzehulp.
   F. Geen fouten in de console.
+  G. Indeling (v3.77, Jay: "Het keuze menu is voor de beginners, de knoppen zijn
+     voor de frequente gebruiker"): de zes veld-apps als tegels, twee naast
+     elkaar; de keuzehulp onder de knoppen; op een breed scherm veld en bureau
+     naast elkaar; niets breder dan een telefoon van 360 px; de parkeertelling
+     heet Uitgebreid tellen (Jay: "tellen doe je altijd per vak").
 
 Hulp (server, CDN-omleiding, lettertypen) komt uit laadtest.py ernaast.
 Draaien vanuit de suite-root:  python3 _archief/overpass_rig/keuzetest.py
@@ -103,6 +108,36 @@ with sync_playwright() as p:
             pg.inner_text('#keuze-kop').lower() == ('which count do i need?' if ander == 'en' else 'welke telling kies ik?'),
             pg.inner_text('#keuze-kop'))
         ctx.close()
+    # G. indeling
+    MAAT = """(()=>{
+      const r=e=>e.getBoundingClientRect();
+      const t=[...document.querySelectorAll('.tegels a.mode-card')].map(a=>{const b=r(a);return {x:Math.round(b.left),y:Math.round(b.top+scrollY),w:b.width}});
+      return {tegels:t,
+        bureau:r(document.querySelector('.bureau')).left, bureauY:r(document.querySelector('.bureau')).top+scrollY,
+        keuzeY:r(document.getElementById('keuze')).top+scrollY,
+        laatsteTegel:Math.max(...t.map(a=>a.y)),
+        rechts:Math.max(...t.map(a=>a.x+a.w)),
+        breed:document.documentElement.scrollWidth, hoog:document.documentElement.scrollHeight,
+        titel:document.querySelector('a.mode-card[href="parkeertelling.html"] .mode-title').textContent}})()"""
+    for taal, titel in (('nl', 'Uitgebreid tellen'), ('en', 'Detailed count')):
+        for vp in ({'width': 360, 'height': 740}, {'width': 390, 'height': 844}, {'width': 1280, 'height': 900}):
+            ctx = b.new_context(viewport=vp); ctx.route('**/*', route)
+            ctx.add_init_script("localStorage.setItem('tc_lang', %r)" % taal)
+            pg = ctx.new_page(); pg.goto(BASIS + 'index.html')
+            m = pg.evaluate(MAAT); w = vp['width']
+            naam = 'G %s %d px: ' % (taal, w)
+            eis(naam + 'zes tegels', len(m['tegels']) == 6, m['tegels'])
+            eis(naam + 'twee naast elkaar', len(set(t['x'] for t in m['tegels'])) == 2 and len(set(t['y'] for t in m['tegels'])) == 3, m['tegels'])
+            eis(naam + 'niets breder dan het scherm', m['breed'] <= w, m['breed'])
+            eis(naam + 'keuzehulp onder het bureau', m['keuzeY'] > m['bureauY'], m)
+            if w < 900:
+                eis(naam + 'bureau en keuzehulp onder de tegels', m['bureauY'] > m['laatsteTegel'] and m['keuzeY'] > m['laatsteTegel'], m)
+                eis(naam + 'de tegels binnen 1,25 scherm', m['laatsteTegel'] + 110 < 1.25 * vp['height'], m['laatsteTegel'])
+            else:
+                eis(naam + 'veld en bureau naast elkaar', m['bureau'] >= m['rechts'], m)
+                eis(naam + 'alles op één scherm', m['hoog'] <= vp['height'] + 20, m['hoog'])
+            eis(naam + 'titel ' + titel, m['titel'] == titel, m['titel'])
+            ctx.close()
     eis('F geen consolefouten', not fouten, fouten)
     b.close()
 
